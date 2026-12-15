@@ -92,14 +92,13 @@ button { font: inherit; color: inherit; }
 
 /* ---------- La scène ---------- */
 .scene { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: visible; overflow-y: clip; }
-.scene.ecran-0 { visibility: hidden; }
 .scene:not(.pret) *, .scene:not(.pret) *::before { transition: none !important; }
 
 /* La feuille du procès-verbal */
 .feuille { position: absolute; left: 0; top: 0; overflow: hidden; background: var(--feuille); border-radius: 2px; transform-origin: 0 0; font-family: var(--f-acte); font-size: var(--t-acte); line-height: 1.65; color: var(--encre); box-shadow: 0 1px 2px rgba(16, 27, 59, 0.07), 0 22px 44px -18px rgba(16, 27, 59, 0.22); transition: transform 650ms var(--courbe), opacity 450ms var(--courbe); }
-.feuille-corps { position: relative; padding: clamp(20px, 3.6vh, 32px) 92px 24px 48px; }
-.feuille-corps::before { content: ''; position: absolute; left: 32px; top: 0; bottom: -2000px; width: 1px; background: #cdd3de; }
-.acte-titre { font-weight: 600; font-size: 1.1em; margin-bottom: 0.55em; }
+.feuille-corps { position: relative; padding: clamp(16px, 3vh, 28px) 88px 20px 42px; }
+.feuille-corps::before { content: ''; position: absolute; left: 28px; top: 0; bottom: -2000px; width: 1px; background: #cdd3de; }
+.acte-titre { font-weight: 600; font-size: 1.04em; margin-bottom: 0.5em; }
 .entete-bloc { position: relative; }
 .acte-entete div { display: grid; grid-template-columns: 4.4em 1fr; }
 .acte-entete dt { color: var(--douce); font-size: 0.88em; line-height: 1.9; }
@@ -150,19 +149,6 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .onde-trace { fill: none; stroke: var(--voix); stroke-width: 1.6; vector-effect: non-scaling-stroke; animation: onde-defile 2.6s linear infinite; }
 @keyframes onde-defile { to { transform: translateX(var(--w)); } }
 
-/* Écran 1 : l'outil à part */
-.outil { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--feuille); border: 1px solid #d0d6e1; border-radius: 6px; padding: 16px 18px; opacity: 0; pointer-events: none; box-shadow: 0 16px 32px -20px rgba(16, 27, 59, 0.35); transition: transform 600ms var(--courbe), opacity 180ms linear 420ms; }
-.outil.visible { opacity: 1; pointer-events: auto; transition: transform 600ms var(--courbe), opacity 200ms linear; }
-.outil-titre { font-weight: 600; font-size: 14px; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #e4e8ef; }
-.outil-champs div { margin-bottom: 9px; }
-.outil-champs dt { font-size: 12px; color: var(--douce); }
-.outil-champs dd { font-weight: 500; font-size: 15px; }
-.outil-note { font-size: 13px; color: var(--douce); margin-top: 4px; }
-.fantome { position: absolute; z-index: 6; padding: 0 5px; border: 1px solid #b9c1cf; border-radius: 3px; background: var(--feuille); font-weight: 500; font-size: 15px; line-height: 1.6; box-shadow: 0 8px 18px -10px rgba(16, 27, 59, 0.4); white-space: nowrap; }
-.compteur { position: absolute; right: 0; bottom: 6px; font-size: 15px; color: var(--douce); }
-.compteur strong.mot { font-size: 17px; vertical-align: 0; margin-right: 0; }
-.compteur strong { font-size: 46px; font-weight: 600; line-height: 1; color: var(--encre); margin-right: 4px; vertical-align: -6px; font-variant-numeric: tabular-nums; }
-
 /* Écran 3 : les deux sources */
 .sources { position: absolute; top: 0; opacity: 0; transform: translateX(18px); pointer-events: none; transition: transform 520ms var(--courbe), opacity 380ms var(--courbe); }
 .sources.visible { opacity: 1; transform: none; pointer-events: auto; }
@@ -189,61 +175,6 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .trait-douce { color: var(--voix); }
 .trait-douce .trait { stroke-width: 1.2; }
 
-/* Écran 4 : cent feuilles */
-.cellules { position: absolute; inset: 0; pointer-events: none; }
-.cellule { position: absolute; left: 0; top: 0; background: var(--feuille); border: 1px solid #d3d9e4; border-radius: 1.5px; opacity: 0; transform: translate(calc(var(--x) + var(--dx)), calc(var(--y) + var(--dy))) scale(0.25); transition: transform 560ms var(--courbe) calc(var(--i) * 4ms), opacity 300ms linear calc(var(--i) * 4ms); }
-.cellule::before { content: ''; position: absolute; left: 18%; right: 18%; top: 20%; height: 42%; background: repeating-linear-gradient(to bottom, #dde2ea 0 1.5px, transparent 1.5px 5px); }
-.cellules.deployees .cellule { opacity: 1; transform: translate(var(--x), var(--y)); }
-.cellules.deployees .cellule.eteinte { opacity: 0.2; transition: transform 560ms var(--courbe), opacity 300ms linear; }
-.cellules.deployees .cellule.perdue { opacity: 0.28; border-color: #e7a183; transition: transform 560ms var(--courbe), opacity 300ms linear 520ms; }
-.cellule.perdue::after { content: ''; position: absolute; inset: -1px; background: var(--divergence); opacity: 0; animation: perte 900ms ease-out; }
-@keyframes perte { 20%, 55% { opacity: 1; } }
-.anneau { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
-.anneau.resolu { stroke: var(--encre); stroke-width: 1.4; }
-.anneau-pulse { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linejoin: round; opacity: 0; animation: anneau-trace 2s ease-out infinite; }
-@keyframes anneau-trace { 0% { opacity: 0.35; } 70%, 100% { opacity: 0; } }
-.zone-bouton { position: absolute; padding: 0; border: 0; background: transparent; border-radius: 4px; cursor: pointer; }
-.etapes { position: absolute; top: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; }
-.illustratif { width: fit-content; padding: 1px 8px; border: 1px solid #c4cbd8; border-radius: 3px; font-size: 13px; font-weight: 600; color: var(--douce); }
-.etapes-legende { font-size: 14px; color: var(--douce); margin: 6px 0 14px; }
-.etapes li { opacity: 0; transition: opacity 250ms linear; }
-.etapes li.visible { opacity: 1; }
-.etape-ligne { display: block; font-size: 15px; }
-.etape-ligne strong { display: inline-block; min-width: 2.1em; font-size: clamp(22px, 3.8vh, 28px); font-weight: 600; font-variant-numeric: tabular-nums; }
-.chute { display: block; padding-left: 2.6em; font-size: 13px; color: var(--douce); line-height: 1.9; }
-.chute-forte { color: var(--divergence); font-weight: 600; }
-.decision { max-width: 30em; margin-top: 16px; padding: 2px 0 2px 12px; border-left: 2px solid var(--encre); font-weight: 500; font-size: 15px; line-height: 1.5; animation: pose 300ms var(--courbe); }
-
-/* Écran 5 : les enseignements en marge */
-.annotations { position: absolute; top: 0; height: 100%; }
-.annotations li { position: absolute; left: 0; right: 0; display: block; opacity: 0; transform: translateX(8px); transition: opacity 300ms linear, transform 400ms var(--courbe); }
-.annotations li.visible { opacity: 1; transform: none; }
-.annot-n { display: inline-block; font-weight: 300; font-size: 26px; line-height: 1; color: var(--voix); }
-.annot-t { font-weight: 500; font-size: 15px; line-height: 1.4; }
-
-/* ---------- Écran 0 : l'ouverture ---------- */
-.ouverture { position: absolute; inset: 0; max-width: 1320px; margin: 0 auto; padding: 0 40px; display: grid; grid-template-columns: 7fr 5fr; gap: 72px; align-items: center; background: var(--fond); opacity: 0; visibility: hidden; transition: opacity 300ms linear, visibility 0s linear 300ms; }
-.ouverture.active { opacity: 1; visibility: visible; transition: opacity 300ms linear; }
-.surtitre { font-size: 15px; font-weight: 500; color: var(--douce); margin-bottom: 14px; }
-.titre-ouverture-zone { position: relative; }
-.onde-ouverture { position: absolute; left: 0; top: 0.42em; font-size: clamp(42px, 8.3vh, 64px); }
-.titre-ouverture { font-weight: 600; font-size: clamp(42px, 8.3vh, 64px); line-height: 1.06; letter-spacing: -0.022em; margin-bottom: clamp(14px, 2.6vh, 22px); }
-.lettre { opacity: 0; transition: opacity 90ms linear calc(var(--i) * 1150ms / var(--n)); }
-.lettre.ecrite { opacity: 1; }
-.sous-titre { font-size: clamp(18px, 2.9vh, 22px); line-height: 1.4; margin-bottom: clamp(10px, 2vh, 16px); }
-.texte-courant { font-size: var(--t-texte); line-height: 1.56; color: var(--douce); max-width: 38em; margin-bottom: clamp(18px, 3.4vh, 30px); }
-.apparait { opacity: 0; transition: opacity 300ms linear; }
-.apparait.visible { opacity: 1; }
-.chiffre-nom { font-weight: 600; font-size: 16px; }
-.chiffre-valeurs { margin-top: 6px; font-weight: 600; font-size: clamp(28px, 5vh, 40px); line-height: 1.1; letter-spacing: -0.015em; }
-.pastilles { display: grid; grid-template-columns: repeat(10, 16px); gap: 10px; margin: 18px 0 20px; }
-.pastilles span { position: relative; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--voix); }
-.pastilles span::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform 180ms var(--courbe); }
-.pastilles span.remplie::after { transform: scale(1); }
-.chiffre figcaption span { display: block; }
-.chiffre-texte { font-weight: 500; font-size: clamp(15px, 2.2vh, 17px); line-height: 1.5; max-width: 24em; }
-.chiffre-legende { margin-top: 6px; font-size: 14px; color: var(--douce); }
-
 /* ---------- Pied de page ---------- */
 .fil { display: flex; align-items: center; gap: 14px; }
 .fil-fond { stroke: #c4cbd8; stroke-width: 1.5; }
@@ -266,32 +197,182 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
   .fondu-sortant { display: none; }
 }
 
-/* ---------- Petits écrans : colonnes empilées, sans les mouvements de scène ---------- */
+/* ---------- La visite : une audition en trois minutes ---------- */
+.bandeau { gap: 24px; }
+.liens-bandeau { display: flex; gap: 20px; flex: none; }
+.lien { padding: 0; border: 0; background: none; font-family: var(--f-theodo); font-weight: 500; font-size: inherit; color: var(--encre); text-decoration: underline; text-decoration-color: #9aa4b8; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+.lien:hover { text-decoration-color: var(--encre); }
+.colonne-gauche { position: relative; display: flex; align-items: center; min-height: 0; }
+.colonne-gauche > .fondu { width: 100%; }
+.recit { font-size: var(--t-texte); line-height: 1.56; margin-bottom: clamp(14px, 3vh, 26px); }
+.enseignement { padding-left: 14px; border-left: 2px solid var(--encre); animation: pose 300ms var(--courbe); }
+.enseignement-libelle { font-weight: 600; font-size: 14px; color: var(--douce); margin-bottom: 2px; }
+.enseignement-ligne { font-size: clamp(15px, 2.2vh, 17px); line-height: 1.5; margin-bottom: 6px; }
+.enseignement .lien { font-size: 14px; }
+.enseignements-liste { margin-bottom: clamp(10px, 2vh, 16px); }
+.enseignements-liste li { counter-increment: ens; display: grid; grid-template-columns: 24px 1fr; font-size: clamp(15px, 2.2vh, 17px); line-height: 1.6; }
+.enseignements-liste li::before { content: counter(ens); font-weight: 300; color: var(--voix); }
+.enseignements-liste ol { counter-reset: ens; }
+.commandes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.legende-ligne .commandes { margin-top: 0; flex: none; }
+.lien-bouton { padding: 6px 4px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #9aa4b8; }
+.lettre { opacity: 0; transition: opacity 90ms linear calc(var(--i) * 1150ms / var(--n)); }
+.lettre.ecrite { opacity: 1; }
+
+/* Le volet latéral */
+.volet { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--feuille); border: 1px solid var(--filet); border-radius: 4px; box-shadow: 0 10px 30px -22px rgba(16, 27, 59, 0.4); animation: volet 250ms var(--courbe); }
+@keyframes volet { from { opacity: 0; transform: translateX(-12px); } }
+.volet-entete { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px 8px; }
+.volet-entete h2 { font-weight: 600; font-size: 20px; line-height: 1.25; }
+.volet-corps { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 20px; font-size: 15.5px; line-height: 1.55; }
+.volet-intro { margin-bottom: 14px; }
+.volet-pastilles { margin: 0 0 16px; }
+.volet-pastilles .pastilles { margin: 4px 0 8px; }
+.volet-pastilles figcaption { font-size: 14px; }
+.douce { color: var(--douce); }
+.volet-paragraphe { padding: 6px 0 6px 12px; margin-bottom: 8px; border-left: 2px solid transparent; }
+.volet-paragraphe.cible { border-left-color: var(--encre); }
+.volet-paragraphe:focus { outline: none; }
+.volet-paragraphe h3 { font-weight: 600; font-size: 16px; margin: 0 0 2px; }
+.volet-elements div { margin-bottom: 10px; }
+.volet-elements dt { font-weight: 600; }
+.volet-elements dd { margin: 0; }
+.volet-selecteur { display: flex; gap: 8px; margin: 14px 0; }
+.volet-mention { font-size: 13.5px; color: var(--douce); }
+.pastilles { display: grid; grid-template-columns: repeat(10, 14px); gap: 9px; }
+.pastilles span { position: relative; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--voix); }
+.pastilles span::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; background: var(--accent); transform: scale(0); }
+.pastilles span.remplie::after { transform: scale(1); }
+
+/* Le cadre d'éditeur simulé : seul le cadre change */
+.feuille.cadre { border: 1px solid #c9cfda; }
+.editeur-barre { height: 26px; display: flex; align-items: center; padding: 0 12px; font-family: var(--f-theodo); font-size: 11.5px; font-weight: 600; color: var(--douce); background: #eef1f5; border-bottom: 1px solid var(--filet); }
+.feuille.cadre-xpn { border: 1.5px solid var(--encre); border-radius: 8px; }
+.cadre-xpn .editeur-barre { background: var(--feuille); color: var(--encre); border-bottom: 1.5px solid var(--encre); letter-spacing: 0.02em; }
+
+/* Étape 1 : la plainte */
+.plainte-zone { position: relative; margin: 1.1em 0 0.7em; }
+.onde-plainte { position: absolute; left: 0; top: 0.25em; }
+.citation-plainte { font-style: italic; font-size: 1.28em; line-height: 1.45; }
+.sous-extrait { font-family: var(--f-theodo); font-size: 14px; color: var(--douce); opacity: 0; transition: opacity 300ms linear; }
+.sous-extrait.visible { opacity: 1; }
+
+/* Étape 2 : la fiche séparée */
+.outil { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--feuille); border: 1px solid #d0d6e1; border-radius: 6px; padding: 16px 18px; opacity: 0; pointer-events: none; box-shadow: 0 16px 32px -20px rgba(16, 27, 59, 0.35); transition: transform 600ms var(--courbe), opacity 180ms linear 420ms; }
+.outil.visible { opacity: 1; pointer-events: auto; transition: transform 600ms var(--courbe), opacity 200ms linear; }
+.outil-titre { font-weight: 600; font-size: 14px; }
+.outil-note { font-size: 12.5px; color: var(--douce); padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #e4e8ef; }
+.outil-champs div { margin-bottom: 9px; }
+.outil-champs dt { font-size: 12px; color: var(--douce); }
+.outil-champs dd { font-weight: 500; font-size: 15px; }
+.compteur { position: absolute; right: 0; bottom: 6px; font-size: 15px; color: var(--douce); }
+.compteur strong { font-size: 46px; font-weight: 600; line-height: 1; color: var(--encre); margin-right: 4px; vertical-align: -6px; }
+
+/* Le brouillon et ses repères */
+.texte-pv { margin: 0 0 0.5em; }
+.passage { position: relative; }
+.repere { position: absolute; left: calc(100% + 10px); top: 0.25em; width: 76px; padding: 0 0 0 7px; border: 0; border-left: 1px solid #c4cbd8; background: none; text-align: left; font-family: var(--f-theodo); font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--douce); cursor: pointer; }
+.repere span { display: block; }
+.repere:hover, .repere:focus-visible { color: var(--encre); border-left-color: var(--encre); }
+.repere-modifie { margin-top: 3px; font-style: italic; color: var(--encre); }
+.repere-entete { top: 0.45em; bottom: 0.45em; height: auto; display: flex; align-items: center; }
+.entete-bloc { position: relative; }
+.horaire { padding: 0 1px; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.phrase-proposee { cursor: pointer; border-bottom: 1.5px dashed var(--accent); }
+.phrase-proposee:hover, .phrase-proposee:focus-visible { background: var(--accent-pale); }
+.apercu { opacity: 0.5; }
+.passage.remplace > .texte-pv:first-child { text-decoration: line-through; text-decoration-color: var(--encre); }
+.champ-pv { display: block; width: 100%; padding: 0 0 4px; border: 0; border-bottom: 1.5px solid var(--accent); border-radius: 0; background: transparent; font: inherit; font-family: var(--f-acte); line-height: 1.65; color: var(--encre); resize: none; }
+.champ-pv:focus { outline: none; }
+.edition .gestes-jet { margin-top: 8px; }
+.jet-vide { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-top: 6px; }
+
+/* La colonne des sources */
+.colonne-sources { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.4vh, 12px); }
+.colonne-consultation { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; animation: pose 250ms var(--courbe); }
+.source { margin: 0; }
+.source figcaption { font-size: 13px; color: var(--douce); }
+.source blockquote { position: relative; font-family: var(--f-acte); font-style: italic; font-size: var(--t-acte); line-height: 1.6; }
+.texte-saisie { font-family: var(--f-acte); font-size: var(--t-acte); line-height: 1.6; }
+.source.reponse blockquote { min-height: 1.6em; }
+
+/* La carte d'exercice : ce qui pose problème porte la couleur de divergence */
+.carte-exercice { padding: 12px 14px; background: var(--fond); border: 1px solid var(--filet); border-left: 3px solid var(--divergence); }
+.exo-titre { font-weight: 600; font-size: 13px; color: var(--douce); margin-bottom: 4px; }
+.exo-phrase { font-weight: 500; font-size: 16px; line-height: 1.45; }
+.exo-phrase.barree { text-decoration: line-through; text-decoration-color: var(--divergence); text-decoration-thickness: 2px; }
+.exo-choix { display: grid; gap: 6px; margin-top: 10px; }
+.exo-choix.ligne { display: flex; flex-wrap: wrap; }
+.exo-choix .bouton { text-align: left; font-size: 14px; padding: 8px 12px; }
+.exo-retour { margin-top: 8px; font-size: 14px; line-height: 1.5; }
+.carte-exercice .source { margin-top: 8px; }
+.carte-exercice .champ-pv, .exo-reformulation { margin-top: 10px; font-size: var(--t-acte); }
+
+/* La frise des deux horaires */
+.frise { margin-top: 4px; }
+.frise-libelles { display: flex; justify-content: space-between; gap: 12px; }
+.frise-repere-texte { max-width: 48%; font-size: 12.5px; line-height: 1.35; }
+.frise-repere-texte strong { display: block; font-weight: 600; font-size: 15px; }
+.frise-repere-texte.droite { text-align: right; }
+.frise-libelle { display: block; animation: pose 300ms var(--courbe); }
+.frise-ligne { position: relative; height: 18px; margin: 4px 7px; }
+.frise-ligne::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--voix); }
+.frise-hachures { position: absolute; left: 10px; right: 10px; top: 50%; height: 10px; margin-top: -5px; background: repeating-linear-gradient(-45deg, var(--douce) 0 1.5px, transparent 1.5px 6px); transform: scaleX(0); transform-origin: left center; transition: transform 500ms ease-out; }
+.frise.apres .frise-hachures { transform: scaleX(1); }
+.frise-point { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--fond); border: 2px solid var(--encre); }
+.frise-point.gauche { left: 0; }
+.frise-point.droite { left: 100%; }
+.frise-point.estime { border-style: dashed; }
+.frise-point::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: var(--encre); transform: scale(0); transition: transform 300ms var(--courbe); }
+.frise-point.plein::after { transform: scale(1); }
+.frise-sources { display: flex; justify-content: space-between; }
+.lien-source { padding: 2px 0; border: 0; background: none; font-family: var(--f-theodo); font-size: 12.5px; color: var(--encre); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #9aa4b8; cursor: pointer; }
+.frise-intervalle { text-align: center; font-style: italic; font-size: 12.5px; color: var(--douce); animation: pose 400ms var(--courbe); }
+
+/* Le bilan : des annotations reliées à la feuille */
+.bilan { position: absolute; top: 0; bottom: 0; }
+.annotations { position: relative; height: 100%; }
+.annotations li { position: absolute; left: 0; right: 0; opacity: 0; transform: translateX(8px); transition: opacity 200ms linear, transform 300ms var(--courbe); }
+.annotations li.visible { opacity: 1; transform: none; }
+.annotations strong { display: block; font-weight: 600; font-size: 26px; line-height: 1.05; }
+.annotations span { font-size: 13.5px; color: var(--douce); }
+.exemple { position: absolute; bottom: 0; left: 0; padding: 1px 8px; border: 1px solid #c4cbd8; border-radius: 3px; font-weight: 600; font-size: 13px; color: var(--douce); }
+.bilan-vide { position: absolute; bottom: 30px; left: 0; right: 0; font-size: 14px; line-height: 1.5; }
+
+/* ---------- Mouvement réduit et captures ---------- */
+.mouvement-reduit *, .mouvement-reduit *::before, .mouvement-reduit *::after {
+  animation: none !important; transition-property: opacity !important; transition-duration: 150ms !important; transition-delay: 0s !important;
+}
+.mouvement-reduit .fondu-sortant, .sans-mouvement .fondu-sortant { display: none; }
+.sans-mouvement *, .sans-mouvement *::before, .sans-mouvement *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-property: opacity !important; transition-duration: 150ms !important; transition-delay: 0s !important; }
+  .fondu-sortant { display: none; }
+}
+
+/* ---------- Petits écrans : colonnes empilées, parcours complet sans les mouvements de scène ---------- */
 @media (max-width: 900px) {
   .page { height: auto; min-height: 100%; grid-template-rows: auto auto auto; }
-  .bandeau, .pied { padding: 10px 16px; gap: 12px; }
+  .bandeau, .pied { padding: 10px 16px; gap: 10px; }
   .bandeau { flex-direction: column; align-items: flex-start; }
+  .liens-bandeau { flex-wrap: wrap; gap: 6px 16px; }
   .visite { display: block; padding: 20px 16px; }
-  .ecran-0 .visite { display: none; }
-  .colonne-propos { margin-bottom: 20px; }
+  .colonne-gauche { display: block; margin-bottom: 20px; }
+  .volet { position: fixed; inset: 0; z-index: 50; border-radius: 0; }
   .scene { overflow: visible; height: auto; }
-  .scene > *, .scene .feuille, .scene .sources, .scene .etapes, .scene .annotations { position: relative !important; left: auto !important; top: auto !important; width: auto !important; transform: none !important; }
+  .scene > *, .scene .feuille, .scene .colonne-sources, .scene .bilan { position: relative !important; left: auto !important; top: auto !important; bottom: auto !important; width: auto !important; transform: none !important; }
   .scene .feuille { min-height: 0 !important; opacity: 1 !important; }
   .feuille-corps { padding-right: 20px; }
-  .chrono { position: static; width: auto; margin-top: 6px; }
-  .chrono span { display: inline; margin-right: 4px; }
-  .dock, .outil, .traits, .anneau-svg, .zone-bouton, .fantome, .voyageur { display: none !important; }
-  .scene.ecran-4 .feuille, .scene:not(.ecran-4) .cellules, .scene:not(.ecran-3) .sources { display: none; }
-  .sources { margin-top: 20px; }
-  .cellules { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; max-width: 320px; }
-  .cellules .cellule { position: relative; width: auto !important; height: auto !important; aspect-ratio: 0.76; transform: none !important; }
-  .etapes { margin-top: 18px; }
-  .annotations { margin-top: 18px; }
-  .annotations li { position: relative !important; top: auto !important; margin-bottom: 8px; }
+  .repere { position: static; width: auto; margin: 0 0 8px; border-left-width: 2px; }
+  .repere span { display: inline; margin-right: 6px; }
+  .outil, .traits { display: none !important; }
+  .colonne-sources, .bilan { margin-top: 18px; }
+  .annotations li { position: relative !important; top: auto !important; margin-bottom: 10px; }
+  .exemple, .bilan-vide { position: static; margin-top: 10px; }
   .compteur { position: static; margin-top: 12px; }
   .legende-ligne { flex-wrap: wrap; }
-  .ouverture { position: relative; display: block; padding: 24px 16px; }
-  .ouverture:not(.active) { display: none; }
-  .chiffre { margin-top: 28px; }
   .pied { position: sticky; bottom: 0; background: var(--fond); flex-wrap: wrap; }
 }
+
+.fragment.lie { background: var(--surligneur); border-radius: 0.28em 0.55em 0.32em 0.5em / 0.55em 0.3em 0.5em 0.35em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.feuille { transition: transform 450ms var(--courbe), opacity 450ms var(--courbe); }

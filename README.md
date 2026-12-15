@@ -1,31 +1,23 @@
-# Du compte rendu au procès-verbal
+# Une audition en trois minutes
 
-Visite guidée de trois minutes : ce que Theodo a appris en construisant MIrAI Compte Rendu, et ce que cela change pour un enquêteur de la Police nationale.
+Démonstration de Theodo, inspirée de MIrAI Compte Rendu (MCR). Le visiteur mène une audition fictive : Camille Moreau situe le vol de son vélo vers 18 h 30, puis dit avoir constaté sa disparition à 19 h. Une question de l’enquêteur change la façon de rédiger le procès-verbal.
 
-> **Simulation didactique · Données fictives.** L’outil montré est une illustration scénarisée. Aucune IA réelle, aucun service connecté. Les seuls chiffres réels sont ceux de MIrAI Compte Rendu (de 4 % à 40 % des 50 000 agents cibles). Les autres sont marqués « illustratifs ».
+> Dossier fictif, propositions préécrites, aucun service connecté. Ce site n’est pas un service de l’État.
 
-Site publié : https://theodogulan.github.io/pv-audition-demo/
+Spécification : `docs/evolution-audition-v2.md`.
 
-## La visite
+## Les six étapes
 
-| Écran | Ancre | Contenu |
+| Étape | Adresse | Ce que fait le visiteur |
 | --- | --- | --- |
-| 1 sur 6 | `#ecran-0` | Introduction : le cas de Camille Moreau, MIrAI Compte Rendu, de 4 % à 40 % |
-| 2 sur 6 | `#ecran-1` | Reprendre les informations de la plainte (« Outil séparé » ou « Dans le PV ») |
-| 3 sur 6 | `#ecran-2` | Rédiger les premières lignes (« Proposer un texte ») |
-| 4 sur 6 | `#ecran-3` | Quelle heure inscrire dans le PV ? (plainte, audition ou les deux) |
-| 5 sur 6 | `#ecran-4` | Quelle étape faut-il améliorer ? (exemple fictif sur 100 enquêteurs) |
-| 6 sur 6 | `#ecran-5` | Du brouillon à la signature : le PV repris de l’écran 4, quatre points à retenir |
+| 1 | `#ecran-0` | Il prend connaissance de la plainte en ligne. |
+| 2 | `#ecran-1` | Il retrouve dans le PV trois informations déjà saisies. |
+| 3 | `#ecran-2` | Il demande un premier texte et consulte l’origine de la phrase. |
+| 4 | `#ecran-3` | Il compare deux horaires et peut poser une question à Camille Moreau. |
+| 5 | `#ecran-4` | Il repère une erreur dans une proposition et la corrige. |
+| 6 | `#ecran-5` | Il relit son brouillon et découvre le bilan de ses actions. |
 
-Navigation : boutons Précédent et Suivant, flèches gauche et droite du clavier, bouton Retour du navigateur.
-
-**Captures** : ajouter `?etat=final` affiche chaque scène dans son état final, sans animation, par exemple `?etat=final#ecran-3`. Les captures de référence sont dans `captures/` (1366 × 768, état initial et final), avec la vidéo du parcours complet `captures/parcours.mp4`.
-
-## Direction visuelle
-
-Une seule feuille de procès-verbal traverse la visite. Elle apparaît à l’écran 1, se remplit écran après écran, se multiplie en cent feuilles à l’écran 4 et revient annotée à la clôture. Deux matières : la voix (une onde) et l’écrit (le texte de la feuille). Deux voix typographiques : Bricolage Grotesque pour le commentaire de Theodo, Source Serif 4 pour l’acte. Les polices sont embarquées (`@fontsource-variable`, fichiers `woff2` servis par le site lui-même).
-
-Le mouvement n’anime que `transform`, `opacity` et `stroke-dashoffset`. Avec `prefers-reduced-motion`, les états finaux s’affichent directement. Briefs : `docs/brief-refonte.md` et `docs/brief-direction-visuelle.md`.
+**Mode capture** : `?etat=final` affiche à chaque adresse l’état final d’un parcours type, sans animation, signalé au bilan par « Exemple de parcours ». Sans ce paramètre, rien n’est crédité au visiteur.
 
 ## Commandes
 
@@ -33,29 +25,31 @@ Le mouvement n’anime que `transform`, `opacity` et `stroke-dashoffset`. Avec `
 | --- | --- |
 | Installer | `npm install` |
 | Lancer en local | `npm run dev`, puis http://localhost:5173 |
-| Tests | `npm test` |
+| Tests unitaires | `npm test` |
 | Compiler | `npm run build` |
-| Vérifier dans Chrome, refaire les captures et la vidéo | `npm run build && npm run test:e2e` (`CHROME_PATH` si Chrome n’est pas trouvé, `ffmpeg` pour la vidéo, `VIDEO=0` pour s’en passer) |
+| Recette dans Chrome, captures et vidéo | `npm run build && npm run test:e2e` (`CHROME_PATH` si besoin, `ffmpeg` pour la vidéo, `VIDEO=0` pour s’en passer) |
 
-Chaque push sur `main` lance les tests puis publie sur GitHub Pages (`.github/workflows/pages.yml`).
+Un push sur `main` lance les tests puis publie sur GitHub Pages.
 
-## Garanties techniques
-
-- Site statique, sans serveur, sans ressource externe : polices système, aucun CDN, aucun script tiers.
-- La page compilée porte une politique de sécurité (`Content-Security-Policy`) qui interdit toute connexion sortante. GitHub Pages ne permet pas d’en-têtes HTTP, elle est donc posée dans la page.
-- Aucun cookie, aucun stockage, aucune mesure d’audience. `noindex, nofollow`.
-- Clavier, focus visible, annonces `aria-live`, respect de `prefers-reduced-motion`.
-- Chaque écran tient sans défilement à 1366 × 768, et aussi à 1366 × 657 (fenêtre Chrome avec ses barres).
-
-## Arborescence
+## Organisation du code
 
 ```
-src/contenu.ts     tous les textes affichés et annoncés (source : docs/textes-visite.md)
-src/etats.ts       états initiaux et finaux des scènes
-src/Scene.tsx      la feuille persistante et ce qui l’entoure, écran par écran
-src/Ouverture.tsx  écran 0 : la voix devient un titre
-src/primitives.tsx l’onde, le surligneur, les boutons
-src/mouvement.ts   règles de mouvement, mouvement réduit, mode capture
-src/App.tsx        navigation, ancres, clavier, colonne de gauche, fil de progression
-e2e/visite.mjs     vérification dans Chrome et captures
+src/donnees.ts   tous les textes, le dossier fictif, les noms LRPPN, XPN, Parole, et le réglage AFFICHER_XPN
+src/secret.ts    la réponse de Camille Moreau et les textes qui la révèlent, masqués jusqu’à la question
+src/session.ts   l’état unique de la session, partagé par les six étapes, et les règles du bilan
+src/Scene.tsx    la feuille du PV, toujours présente, la colonne des sources, l’exercice, le bilan
+src/Frise.tsx    la frise des deux horaires
+src/Volet.tsx    le volet latéral (MCR, fonctionnement, mesure du temps gagné)
+src/App.tsx      navigation, colonne gauche, consignes, bandeau, mode capture
+e2e/audition.mjs recette des seize tests dans Chrome
 ```
+
+**Retirer XPN** : passer `AFFICHER_XPN` à `false` dans `src/donnees.ts` retire le sélecteur et la ligne XPN du volet, sans autre modification.
+
+## Garanties
+
+- Aucune ressource externe, polices embarquées, politique de sécurité sans connexion sortante.
+- Aucun enregistrement sonore, aucun modèle externe, aucun stockage durable. La session vit en mémoire et disparaît au rechargement.
+- La réponse de Camille Moreau n’apparaît ni dans la page ni en clair dans le code avant la question. C’est un masquage, pas un chiffrement.
+- Chaque état de chaque étape tient à 1366 × 768 sans défilement. Seul l’intérieur du volet défile.
+- Clavier, toucher, lecteurs d’écran, mouvement réduit.

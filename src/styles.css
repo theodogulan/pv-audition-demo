@@ -199,7 +199,7 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 
 /* ---------- La visite : une audition en trois minutes ---------- */
 .bandeau { gap: 24px; }
-.liens-bandeau { display: flex; gap: 20px; flex: none; }
+.liens-bandeau { display: flex; gap: 20px; flex: none; margin-left: auto; }
 .lien { padding: 0; border: 0; background: none; font-family: var(--f-theodo); font-weight: 500; font-size: inherit; color: var(--encre); text-decoration: underline; text-decoration-color: #9aa4b8; text-underline-offset: 3px; cursor: pointer; text-align: left; }
 .lien:hover { text-decoration-color: var(--encre); }
 .colonne-gauche { position: relative; display: flex; align-items: center; min-height: 0; }

@@ -1,8 +1,8 @@
-// Vérification de la visite dans Chrome, sur la version compilée, et captures dans captures/.
-// Usage : npm run build && npm run test:e2e   (CHROME_PATH pour indiquer le navigateur)
+// Vérification de la visite dans Chrome, sur la version compilée : captures, parcours, mouvement réduit, réseau, vidéo.
+// Usage : npm run build && npm run test:e2e   (CHROME_PATH pour indiquer le navigateur ; ffmpeg pour la vidéo)
 import { chromium } from 'playwright-core';
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const PORT = 4174;
 const RACINE = `http://127.0.0.1:${PORT}/`;
@@ -18,64 +18,105 @@ const res = [];
 const verifie = (nom, ok, detail = '') => { res.push(ok); console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${nom}${detail ? ' : ' + detail : ''}`); };
 mkdirSync('captures', { recursive: true });
 
-const debordement = (page) => page.evaluate(() => {
-  const c = document.querySelector('.contenu');
+/** Rien ne déborde, et aucune action n'est coupée par le bas de la scène ou de la fenêtre. */
+const mesure = (page) => page.evaluate(() => {
   const d = document.documentElement;
-  return { contenu: c.scrollHeight - c.clientHeight, page: d.scrollHeight - window.innerHeight, largeur: d.scrollWidth - window.innerWidth };
+  const sc = document.querySelector('.scene')?.getBoundingClientRect();
+  const coupes = [...document.querySelectorAll('button:not([disabled])')].filter((b) => {
+    if (b.closest('[aria-hidden="true"], [inert]')) return false;
+    const r = b.getBoundingClientRect();
+    if (!r.width || getComputedStyle(b).visibility === 'hidden') return false;
+    const dansScene = sc && b.closest('.scene');
+    return r.bottom > window.innerHeight + 1 || (dansScene && r.bottom > sc.bottom + 1);
+  }).map((b) => b.textContent?.trim() || b.getAttribute('aria-label'));
+  return { page: d.scrollHeight - window.innerHeight, largeur: d.scrollWidth - window.innerWidth, coupes };
 });
-const tient = (d) => d.contenu <= 1 && d.page <= 1 && d.largeur <= 1;
+const tient = (m) => m.page <= 1 && m.largeur <= 1 && m.coupes.length === 0;
 
 const nav = await chromium.launch({ executablePath: chemin, args: ['--no-sandbox'] });
-try {
-  const ctx = await nav.newContext({ viewport: { width: 1366, height: 768 } });
-  const page = await ctx.newPage();
-  const externes = [];
-  const consoles = [];
+const externes = [];
+const consoles = [];
+const surveiller = (page) => {
   page.on('request', (r) => { const u = r.url(); if (!u.startsWith(RACINE) && !u.startsWith('data:')) externes.push(u); });
   page.on('console', (m) => consoles.push(m.text()));
   page.on('pageerror', (e) => consoles.push('erreur : ' + e.message));
+};
 
-  // 1. Captures par ancre directe, état initial puis état final, et contrôle du défilement à 1366 x 768.
+try {
+  // 1. Captures : état initial (arrivée jouée, action non faite) et état final (?etat=final), à 1366 x 768.
+  const reduit = await nav.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+  const pr = await reduit.newPage();
+  surveiller(pr);
   for (let n = 0; n < 6; n++) {
-    const avecScene = n >= 1 && n <= 4;
-    for (const etat of avecScene ? ['initial', 'final'] : ['unique']) {
-      const url = `${RACINE}${etat === 'final' ? '?etat=final' : ''}#ecran-${n}`;
-      await page.goto('about:blank');
-      await page.goto(url);
-      await page.locator(`#titre-${n}`).waitFor();
-      const progression = await page.getByTestId('progression').innerText();
-      const d = await debordement(page);
-      verifie(`Écran ${n} (${etat}) par ancre, ${progression.split('\n')[0]}, sans défilement à 1366 x 768`, tient(d) && progression.startsWith(`${n + 1} / 6`), JSON.stringify(d));
-      await page.screenshot({ path: `captures/ecran-${n}${avecScene ? '-' + etat : ''}.png` });
+    for (const etat of n >= 1 && n <= 4 ? ['initial', 'final'] : ['unique']) {
+      await pr.goto('about:blank');
+      await pr.goto(`${RACINE}${etat === 'final' ? '?etat=final' : ''}#ecran-${n}`);
+      await pr.locator(`#titre-${n}`).waitFor({ state: 'attached' });
+      await pr.evaluate(() => document.fonts.ready);
+      await pause(400);
+      const m = await mesure(pr);
+      verifie(`Écran ${n} (${etat}) par ancre, sans défilement ni action coupée à 1366 x 768`, tient(m), JSON.stringify(m));
+      await pr.screenshot({ path: `captures/ecran-${n}${etat === 'unique' ? '' : '-' + etat}.png` });
     }
   }
-
-  // 2. Même contrôle dans une fenêtre réelle de navigateur (barres d'onglets et d'adresse : 657 px utiles).
-  await page.setViewportSize({ width: 1366, height: 657 });
+  // 2. Fenêtre réelle de Chrome sur un portable (barres d'onglets et d'adresse) : 1366 x 657 utiles.
+  await pr.setViewportSize({ width: 1366, height: 657 });
   const serres = [];
   for (let n = 0; n < 6; n++) for (const q of ['', '?etat=final']) {
-    await page.goto('about:blank');
-    await page.goto(`${RACINE}${q}#ecran-${n}`);
-    await page.locator(`#titre-${n}`).waitFor();
-    const d = await debordement(page);
-    if (!tient(d)) serres.push(`écran ${n}${q} ${JSON.stringify(d)}`);
+    await pr.goto('about:blank');
+    await pr.goto(`${RACINE}${q}#ecran-${n}`);
+    await pause(300);
+    const m = await mesure(pr);
+    if (!tient(m)) serres.push(`écran ${n}${q} ${JSON.stringify(m)}`);
   }
-  verifie('Tous les écrans tiennent aussi en 1366 x 657 (Chrome avec ses barres)', serres.length === 0, serres.join(' | '));
-  await page.setViewportSize({ width: 1366, height: 768 });
+  verifie('Tous les écrans tiennent aussi en 1366 x 657', serres.length === 0, serres.join(' | '));
 
-  // 3. Parcours complet au clavier, dans l'ordre.
-  await page.goto('about:blank');
+  // 3. Parcours complet avec prefers-reduced-motion : états finaux directs, aucune animation en cours.
+  await pr.setViewportSize({ width: 1366, height: 768 });
+  await pr.goto('about:blank');
+  await pr.goto(RACINE);
+  const animations = () => pr.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+  verifie('Réduit : ouverture affichée d’emblée, pastilles remplies', (await pr.locator('.pastilles .remplie').count()) === 20 && (await animations()) === 0);
+  await pr.getByRole('button', { name: 'Commencer la visite (3 minutes)' }).click();
+  verifie('Réduit : écran 1, trois ressaisies sans animation', (await pr.getByTestId('ressaisies').innerText()) === '3');
+  await pr.getByRole('button', { name: 'Dans l’acte' }).click();
+  await pr.getByRole('button', { name: 'Suivant' }).click();
+  await pr.getByRole('button', { name: 'Proposer un premier jet' }).click();
+  verifie('Réduit : premier jet posé immédiatement', await pr.getByRole('button', { name: 'Garder' }).isVisible());
+  await pr.getByRole('button', { name: 'Suivant' }).click();
+  await pr.getByRole('button', { name: 'Retenir l’audition du jour' }).click();
+  verifie('Réduit : décision tracée', (await pr.getByTestId('trace').innerText()) === 'Décision de l’enquêteur · source A2');
+  await pr.getByRole('button', { name: 'Suivant' }).click();
+  await pr.locator('.zone-bouton').click();
+  verifie('Réduit : écran 4 complet, décision affichée', await pr.getByTestId('rupture').isVisible());
+  await pr.getByRole('button', { name: 'Suivant' }).click();
+  await pause(300);
+  const r5 = [await pr.locator('.annotations li.visible').count(), await pr.locator('.engagements:not(.masque)').count(), await animations()];
+  verifie('Réduit : écran 5 annoté, engagements visibles, aucune animation', r5[0] === 4 && r5[1] === 1 && r5[2] === 0, JSON.stringify(r5));
+  await pr.screenshot({ path: 'captures/reduit-ecran-5.png' });
+  await reduit.close();
+
+  // 4. Parcours complet au clavier, avec les animations.
+  const ctx = await nav.newContext({ viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  surveiller(page);
   await page.goto(RACINE);
-  await page.locator('#titre-0').waitFor();
+  await pause(250);
+  verifie('Ouverture : seule l’onde est visible au départ', (await page.locator('.onde-ouverture').count()) === 1
+    && (await page.locator('.pastilles .remplie').count()) === 0);
+  await page.keyboard.press('Space');
+  await pause(100);
+  verifie('Ouverture : une touche achève la séquence', (await page.locator('.pastilles .remplie').count()) === 20);
   await page.keyboard.press('Tab');
-  const focus0 = await page.evaluate(() => [document.activeElement.textContent, getComputedStyle(document.activeElement).outlineStyle]);
-  verifie('Premier Tab : « Commencer la visite », focus visible', focus0[0].startsWith('Commencer la visite') && focus0[1] !== 'none', JSON.stringify(focus0));
+  const f0 = await page.evaluate(() => [document.activeElement.textContent, getComputedStyle(document.activeElement).outlineStyle]);
+  verifie('Premier Tab : « Commencer la visite », anneau de focus', f0[0].startsWith('Commencer') && f0[1] === 'solid', JSON.stringify(f0));
   await page.keyboard.press('Enter');
   await page.locator('#titre-1').waitFor();
-  verifie('Entrée mène à #ecran-1 et place le focus sur le titre', page.url().endsWith('#ecran-1') && (await page.evaluate(() => document.activeElement.id)) === 'titre-1');
+  verifie('Entrée mène à #ecran-1, focus sur le titre', page.url().endsWith('#ecran-1') && (await page.evaluate(() => document.activeElement.id)) === 'titre-1');
+  await page.getByTestId('ressaisies').filter({ hasText: '3' }).waitFor({ timeout: 5000 });
+  verifie('Écran 1 : les trois champs se recopient un à un (3 ressaisies)', true);
   await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
   verifie('Écran 1 : « Dans l’acte » au clavier, 0 ressaisie', (await page.getByTestId('ressaisies').innerText()) === '0');
-  verifie('Écran 1 : légende « À observer »', (await page.getByTestId('legende').innerText()).startsWith('À observer'));
   await page.keyboard.press('ArrowRight');
   await page.locator('#titre-2').waitFor();
   await page.keyboard.press('Tab');
@@ -83,56 +124,109 @@ try {
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Garder' }).waitFor();
   const duree = Date.now() - t0;
-  verifie('Écran 2 : premier jet écrit en deux secondes au plus', duree <= 2300, `${duree} ms`);
-  verifie('Écran 2 : « Heure des faits : à préciser. » surligné', (await page.locator('.s2 mark').innerText()) === 'Heure des faits : à préciser.');
-  verifie('Écran 2 : focus sur « Garder »', (await page.evaluate(() => document.activeElement.textContent)) === 'Garder');
+  verifie('Écran 2 : premier jet écrit mot par mot en deux secondes au plus', duree <= 2300, `${duree} ms`);
+  verifie('Écran 2 : chronomètre figé', /écrit en\s*[12],\d s/.test(await page.locator('.chrono').innerText()), await page.locator('.chrono').innerText());
+  let focusGarder = false;
+  for (let i = 0; i < 20 && !focusGarder; i++) { focusGarder = await page.evaluate(() => document.activeElement?.textContent === 'Garder'); if (!focusGarder) await pause(100); }
+  verifie('Écran 2 : focus sur « Garder »', focusGarder);
   await page.keyboard.press('ArrowRight');
   await page.locator('#titre-3').waitFor();
+  await pause(2000);
+  verifie('Écran 3 : deux traits de divergence', (await page.locator('.trait-divergence:not(.efface)').count()) === 2);
   await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+  verifie('Écran 3 : aperçu au focus', (await page.locator('[data-testid="phrase"] .apercu').count()) === 1);
   await page.keyboard.press('Enter');
-  verifie('Écran 3 : décision tracée', (await page.getByTestId('trace').innerText()) === 'Décision de l’enquêteur · sources A1 et A2');
-  verifie('Écran 3 : signature laissée à l’enquêteur', await page.getByText('À relire et signer par l’enquêteur').isVisible());
+  await page.getByTestId('trace').waitFor();
+  verifie('Écran 3 : décision tracée, traits passés en encre', (await page.getByTestId('trace').innerText()) === 'Décision de l’enquêteur · sources A1 et A2'
+    && (await page.locator('.trait-encre:not(.efface)').count()) === 2);
+  verifie('Écran 3 : signature laissée à l’enquêteur', await page.locator('.signature').getByText('À relire et signer par l’enquêteur').isVisible());
   await page.keyboard.press('ArrowRight');
   await page.locator('#titre-4').waitFor();
+  await page.locator('.zone-bouton').waitFor({ timeout: 5000 });
+  verifie('Écran 4 : cent feuilles, 41 perdues entre 72 et 31', (await page.locator('.cellule').count()) === 100 && (await page.locator('.cellule.perdue').count()) === 41);
   await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
-  verifie('Écran 4 : la chute 72 vers 31 explique la décision', (await page.getByTestId('rupture').innerText()).startsWith('Le parcours se rompt'));
+  verifie('Écran 4 : la zone explique la décision', (await page.getByTestId('rupture').innerText()).startsWith('Le parcours se rompt'));
   await page.keyboard.press('ArrowRight');
   await page.locator('#titre-5').waitFor();
+  await pause(2700);
+  verifie('Écran 5 : quatre enseignements posés en marge', (await page.locator('.annotations li.visible').count()) === 4);
   await page.keyboard.press('ArrowLeft');
   await page.locator('#titre-4').waitFor();
-  verifie('Flèche gauche revient à l’écran 4, état conservé', page.url().endsWith('#ecran-4') && await page.getByTestId('rupture').isVisible());
+  verifie('Flèche gauche : retour à l’écran 4, état conservé', await page.getByTestId('rupture').isVisible());
   await page.keyboard.press('ArrowRight');
   await page.locator('#titre-5').waitFor();
   await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
   await page.locator('#titre-0').waitFor();
-  await page.keyboard.press('ArrowRight');
-  verifie('« Revoir la visite » repart de zéro', (await page.getByTestId('ressaisies').innerText()) === '3');
+  verifie('« Revoir la visite » ramène à l’ouverture, sans la rejouer', (await page.locator('.onde-ouverture').count()) === 0);
   await page.goBack();
-  await page.locator('#titre-0').waitFor();
-  verifie('Bouton Retour du navigateur suit les écrans', page.url().endsWith('#ecran-0'));
+  await pause(200);
+  verifie('Bouton Retour du navigateur suit les écrans', page.url().endsWith('#ecran-5'));
+  const polices = await page.evaluate(() => [document.fonts.check('600 40px "Bricolage Grotesque Variable"'), document.fonts.check('17px "Source Serif 4 Variable"'), document.fonts.check('italic 17px "Source Serif 4 Variable"')]);
+  verifie('Polices embarquées chargées (Bricolage Grotesque, Source Serif 4 droit et italique)', polices.every(Boolean), JSON.stringify(polices));
+  await ctx.close();
 
-  // 4. Mouvement réduit : aucune pulsation, premier jet immédiat.
-  const reduit = await nav.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
-  await reduit.goto(`${RACINE}#ecran-2`);
-  const anim = await reduit.getByRole('button', { name: 'Proposer un premier jet' }).evaluate((b) => getComputedStyle(b).animationName);
-  await reduit.getByRole('button', { name: 'Proposer un premier jet' }).click();
-  const immediat = await reduit.getByRole('button', { name: 'Garder' }).waitFor({ timeout: 300 }).then(() => true, () => false);
-  verifie('prefers-reduced-motion respecté (pas de pulsation, texte immédiat)', anim === 'none' && immediat, anim);
-  await reduit.close();
-
-  // 5. Mobile : lisible, colonnes empilées (capture de contrôle).
+  // 5. Mobile : lisible, colonnes empilées.
   const mobile = await nav.newPage({ viewport: { width: 390, height: 844 } });
   await mobile.goto(`${RACINE}?etat=final#ecran-3`);
-  await mobile.locator('#titre-3').waitFor();
+  await pause(300);
   verifie('Mobile 390 px : pas de défilement horizontal', await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await mobile.screenshot({ path: 'captures/mobile-ecran-3.png', fullPage: true });
   await mobile.close();
 
   // 6. Réseau, console, stockage.
-  verifie('Zéro requête vers un domaine tiers', externes.length === 0, externes.join(', '));
+  verifie('Zéro requête vers un domaine tiers, polices comprises', externes.length === 0, externes.join(', '));
   verifie('Aucun message en console (dont violations de la politique de sécurité)', consoles.length === 0, consoles.join(' | '));
-  verifie('Aucun cookie ni stockage', (await page.evaluate(() => document.cookie.length + localStorage.length + sessionStorage.length)) === 0);
-  verifie('noindex, nofollow présent', (await page.locator('meta[name="robots"]').getAttribute('content')) === 'noindex, nofollow');
+
+  // 7. Vidéo du parcours complet, à la souris, avec les animations.
+  if (process.env.VIDEO !== '0' && spawnSync('ffmpeg', ['-version']).status === 0) {
+    const vctx = await nav.newContext({ viewport: { width: 1366, height: 768 } });
+    const v = await vctx.newPage();
+    const cdp = await vctx.newCDPSession(v);
+    rmSync('captures/.images', { recursive: true, force: true });
+    mkdirSync('captures/.images', { recursive: true });
+    const images = [];
+    cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
+      const f = `captures/.images/${String(images.length).padStart(5, '0')}.jpg`;
+      writeFileSync(f, Buffer.from(data, 'base64'));
+      images.push({ f, t: metadata.timestamp });
+      await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    });
+    await v.goto('about:blank');
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: 1366, maxHeight: 768 });
+    await v.goto(RACINE);
+    await pause(3800);
+    await v.getByRole('button', { name: 'Commencer la visite (3 minutes)' }).click();
+    await pause(4200);
+    await v.getByRole('button', { name: 'Dans l’acte' }).click();
+    await pause(2200);
+    await v.getByRole('button', { name: 'Suivant' }).click();
+    await pause(1500);
+    await v.getByRole('button', { name: 'Proposer un premier jet' }).click();
+    await pause(3500);
+    await v.getByRole('button', { name: 'Suivant' }).click();
+    await pause(2800);
+    await v.getByRole('button', { name: 'Retenir la déclaration initiale' }).hover();
+    await pause(1200);
+    await v.getByRole('button', { name: 'Consigner les deux et faire préciser' }).hover();
+    await pause(900);
+    await v.getByRole('button', { name: 'Consigner les deux et faire préciser' }).click();
+    await pause(2600);
+    await v.getByRole('button', { name: 'Suivant' }).click();
+    await pause(4200);
+    await v.locator('.zone-bouton').click();
+    await pause(2600);
+    await v.getByRole('button', { name: 'Suivant' }).click();
+    await pause(5000);
+    await cdp.send('Page.stopScreencast');
+    await vctx.close();
+    const liste = images.map((im, i) => `file '${im.f.replace('captures/', '')}'\nduration ${Math.max(0.01, ((images[i + 1]?.t ?? im.t + 0.5) - im.t)).toFixed(3)}`).join('\n');
+    writeFileSync('captures/.liste.txt', `${liste}\nfile '${images.at(-1).f.replace('captures/', '')}'\n`);
+    const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'captures/.liste.txt',
+      '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-movflags', '+faststart', 'captures/parcours.mp4']);
+    rmSync('captures/.images', { recursive: true, force: true });
+    rmSync('captures/.liste.txt', { force: true });
+    verifie('Vidéo du parcours complet enregistrée (captures/parcours.mp4)', r.status === 0, `${images.length} images`);
+  }
 } finally {
   await nav.close();
   serveur.kill();

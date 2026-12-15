@@ -19,7 +19,13 @@ Site publié : https://theodogulan.github.io/pv-audition-demo/
 
 Navigation : boutons Précédent et Suivant, flèches gauche et droite du clavier, bouton Retour du navigateur.
 
-**Captures** : ajouter `?etat=final` affiche chaque scène dans son état final, par exemple `?etat=final#ecran-3`. Les captures de référence sont dans `captures/` (1366 × 768, état initial et final).
+**Captures** : ajouter `?etat=final` affiche chaque scène dans son état final, sans animation, par exemple `?etat=final#ecran-3`. Les captures de référence sont dans `captures/` (1366 × 768, état initial et final), avec la vidéo du parcours complet `captures/parcours.mp4`.
+
+## Direction visuelle
+
+Une seule feuille de procès-verbal traverse la visite. Elle apparaît à l’écran 1, se remplit écran après écran, se multiplie en cent feuilles à l’écran 4 et revient annotée à la clôture. Deux matières : la voix (une onde) et l’écrit (le texte de la feuille). Deux voix typographiques : Bricolage Grotesque pour le commentaire de Theodo, Source Serif 4 pour l’acte. Les polices sont embarquées (`@fontsource-variable`, fichiers `woff2` servis par le site lui-même).
+
+Le mouvement n’anime que `transform`, `opacity` et `stroke-dashoffset`. Avec `prefers-reduced-motion`, les états finaux s’affichent directement. Briefs : `docs/brief-refonte.md` et `docs/brief-direction-visuelle.md`.
 
 ## Commandes
 
@@ -29,7 +35,7 @@ Navigation : boutons Précédent et Suivant, flèches gauche et droite du clavie
 | Lancer en local | `npm run dev`, puis http://localhost:5173 |
 | Tests | `npm test` |
 | Compiler | `npm run build` |
-| Vérifier dans Chrome et refaire les captures | `npm run build && npm run test:e2e` (`CHROME_PATH` si Chrome n’est pas trouvé) |
+| Vérifier dans Chrome, refaire les captures et la vidéo | `npm run build && npm run test:e2e` (`CHROME_PATH` si Chrome n’est pas trouvé, `ffmpeg` pour la vidéo, `VIDEO=0` pour s’en passer) |
 
 Chaque push sur `main` lance les tests puis publie sur GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -46,8 +52,10 @@ Chaque push sur `main` lance les tests puis publie sur GitHub Pages (`.github/wo
 ```
 src/contenu.ts     tous les textes, repris du brief (docs/brief-refonte.md)
 src/etats.ts       états initiaux et finaux des scènes
-src/Gabarit.tsx    grille commune des écrans 1 à 4
-src/scenes/        les quatre scènes
-src/App.tsx        navigation, ancres, clavier, écrans 0 et 5
+src/Scene.tsx      la feuille persistante et ce qui l’entoure, écran par écran
+src/Ouverture.tsx  écran 0 : la voix devient un titre
+src/primitives.tsx l’onde, le surligneur, les boutons
+src/mouvement.ts   règles de mouvement, mouvement réduit, mode capture
+src/App.tsx        navigation, ancres, clavier, colonne de gauche, fil de progression
 e2e/visite.mjs     vérification dans Chrome et captures
 ```

@@ -47,9 +47,8 @@ export const ACCUEIL = {
   sousTitre: 'Ce que MIrAI Compte Rendu nous a appris, et ce que cela change pour l’enquêteur.',
   texte:
     'Rédiger un compte rendu de réunion et rédiger un procès-verbal d’audition reposent sur le même geste : transformer une parole en un écrit fidèle, traçable et validé par un agent. Theodo a construit MIrAI Compte Rendu au sein du ministère de l’Intérieur, sur son infrastructure souveraine.',
-  chiffreAvant: '4 %',
-  chiffreApres: '40 %',
   chiffreTexte: 'De 4 % à 40 % des 50 000 agents cibles l’utilisent chaque mois.',
+  pastilles: 'Une pastille, mille agents.',
   bouton: 'Commencer la visite (3 minutes)',
 };
 
@@ -129,4 +128,11 @@ export const CLOTURE = {
   bouton: 'Revoir la visite',
 };
 
-export const MENTION_PIED = 'Visite proposée par Theodo. Ce site n’est pas un service de l’État.';
+export const BANDEAU = 'Simulation, données fictives. Ce site n’est pas un service de l’État.';
+export const BANDEAU_THEODO = 'Une visite proposée par Theodo';
+// Légende de clôture : ajoutée, le brief n'en prévoit pas pour l'écran 5.
+export const LEGENDE_CLOTURE = 'La ligne de signature reste vide : l’enquêteur signe, pas l’outil.';
+export const MOTS_JET = PREMIER_JET.split(' ');
+/** Durée nominale du premier jet, affichée quand le mouvement est réduit ou pour les captures. */
+export const DUREE_JET_MS = 1800;
+export const ENTONNOIR_LEGENDE = 'Une feuille, un enquêteur.';

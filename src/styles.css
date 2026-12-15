@@ -64,11 +64,10 @@ button { font: inherit; color: inherit; }
 .bloc { margin-bottom: clamp(12px, 2.6vh, 24px); }
 .bloc h2 { font-weight: 600; font-size: 15px; line-height: 1.5; color: var(--douce); margin-bottom: 2px; }
 .bloc p { font-size: var(--t-texte); line-height: 1.56; }
-.engagements { margin: 4px 0 clamp(16px, 3vh, 28px); }
-.engagements.masque { visibility: hidden; }
-.engagements h2 { font-weight: 600; font-size: 17px; margin-bottom: 10px; }
-.engagements li { display: grid; grid-template-columns: 26px 1fr; font-size: clamp(15px, 2.2vh, 17px); line-height: 1.5; margin-bottom: 6px; }
-.engagement-n { font-weight: 300; color: var(--voix); }
+.points-retenir { margin: 4px 0 clamp(16px, 3vh, 28px); }
+.points-retenir h2 { font-weight: 600; font-size: 15px; line-height: 1.5; color: var(--douce); margin-bottom: 8px; }
+.points-retenir li { display: grid; grid-template-columns: 30px 1fr; font-size: clamp(15px, 2.2vh, 17px); line-height: 1.5; margin-bottom: clamp(4px, 1vh, 8px); }
+.point-n { font-weight: 300; font-size: 1.25em; line-height: 1.2; color: var(--voix); }
 
 /* Fondu croisé de la colonne de gauche et de la légende */
 .fondu { position: relative; }
@@ -161,6 +160,7 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .outil-note { font-size: 13px; color: var(--douce); margin-top: 4px; }
 .fantome { position: absolute; z-index: 6; padding: 0 5px; border: 1px solid #b9c1cf; border-radius: 3px; background: var(--feuille); font-weight: 500; font-size: 15px; line-height: 1.6; box-shadow: 0 8px 18px -10px rgba(16, 27, 59, 0.4); white-space: nowrap; }
 .compteur { position: absolute; right: 0; bottom: 6px; font-size: 15px; color: var(--douce); }
+.compteur strong.mot { font-size: 17px; vertical-align: 0; margin-right: 0; }
 .compteur strong { font-size: 46px; font-weight: 600; line-height: 1; color: var(--encre); margin-right: 4px; vertical-align: -6px; font-variant-numeric: tabular-nums; }
 
 /* Écran 3 : les deux sources */
@@ -216,9 +216,9 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 
 /* Écran 5 : les enseignements en marge */
 .annotations { position: absolute; top: 0; height: 100%; }
-.annotations li { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: 24px 1fr; opacity: 0; transform: translateX(8px); transition: opacity 300ms linear, transform 400ms var(--courbe); }
+.annotations li { position: absolute; left: 0; right: 0; display: block; opacity: 0; transform: translateX(8px); transition: opacity 300ms linear, transform 400ms var(--courbe); }
 .annotations li.visible { opacity: 1; transform: none; }
-.annot-n { font-weight: 300; font-size: 20px; line-height: 1.2; color: var(--voix); }
+.annot-n { display: inline-block; font-weight: 300; font-size: 26px; line-height: 1; color: var(--voix); }
 .annot-t { font-weight: 500; font-size: 15px; line-height: 1.4; }
 
 /* ---------- Écran 0 : l'ouverture ---------- */
@@ -235,12 +235,13 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .apparait { opacity: 0; transition: opacity 300ms linear; }
 .apparait.visible { opacity: 1; }
 .chiffre-nom { font-weight: 600; font-size: 16px; }
+.chiffre-valeurs { margin-top: 6px; font-weight: 600; font-size: clamp(28px, 5vh, 40px); line-height: 1.1; letter-spacing: -0.015em; }
 .pastilles { display: grid; grid-template-columns: repeat(10, 16px); gap: 10px; margin: 18px 0 20px; }
 .pastilles span { position: relative; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--voix); }
 .pastilles span::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform 180ms var(--courbe); }
 .pastilles span.remplie::after { transform: scale(1); }
 .chiffre figcaption span { display: block; }
-.chiffre-texte { font-weight: 500; font-size: 19px; line-height: 1.45; max-width: 18em; }
+.chiffre-texte { font-weight: 500; font-size: clamp(15px, 2.2vh, 17px); line-height: 1.5; max-width: 24em; }
 .chiffre-legende { margin-top: 6px; font-size: 14px; color: var(--douce); }
 
 /* ---------- Pied de page ---------- */

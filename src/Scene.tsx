@@ -1,17 +1,17 @@
 // La scène : une seule feuille, présente en permanence, dont l'état dépend de l'écran courant.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import {
-  DECISIONS, DUREE_JET_MS, ENSEIGNEMENTS, ENTONNOIR, ENTONNOIR_LEGENDE, HEURE_A_PRECISER,
-  MENTION_SIGNATURE, MESSAGE_RUPTURE, MOTS_JET, ORDRE_CHOIX, PREMIER_JET, SOURCES, type Choix,
+  annonceChoix, COMPARAISON, DECISIONS, DUREE_JET_MS, ecart, ENSEIGNEMENTS, ENTONNOIR, FEUILLE, HEURE_A_PRECISER,
+  JET, MESURE, MOTS_JET, ORDRE_CHOIX, PREMIER_JET, SOURCES, VUES, type Choix,
 } from './contenu';
 import type { Etats } from './etats';
 import { anime, animer, courbe, pause, pointsCourbe, relatif, type Jeton, type Rect } from './mouvement';
 import { Bouton, Onde, Surligne } from './primitives';
 
 const CHAMPS = [
-  { label: 'Identité', valeur: 'Camille Moreau, victime' },
-  { label: 'Date', valeur: '17 juin' },
-  { label: 'Lieu', valeur: 'Place des Tilleuls' },
+  { label: 'Identité', valeur: FEUILLE.identite },
+  { label: 'Date', valeur: FEUILLE.date },
+  { label: 'Lieu', valeur: FEUILLE.lieu },
 ];
 type Source = 'A1' | 'A2';
 const SOURCES_DE: Record<Choix, Source[]> = { A1: ['A1'], A2: ['A2'], A1A2: ['A1', 'A2'] };
@@ -109,7 +109,6 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
   // ---- Références vers la feuille et les éléments qui l'entourent ----
   const feuilleRef = useRef<HTMLDivElement>(null);
   const champRefs = useRef<(HTMLElement | null)[]>([]);
-  const outilRefs = useRef<(HTMLElement | null)[]>([]);
   const enteteRef = useRef<HTMLDivElement>(null);
   const texteRef = useRef<HTMLDivElement>(null);
   const traceRef = useRef<HTMLParagraphElement>(null);
@@ -117,45 +116,13 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
   const segmentRef = useRef<HTMLSpanElement>(null);
   const heurePhrase = useRef<Partial<Record<Source, HTMLElement | null>>>({});
   const heureSource = useRef<Partial<Record<Source, HTMLElement | null>>>({});
-  const fantomeRef = useRef<HTMLSpanElement>(null);
   const voyageursRef = useRef<(HTMLSpanElement | null)[]>([]);
   const decisionRef = useRef<HTMLDivElement>(null);
   const annotRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // ================= Écran 1 : la fenêtre qui vient se ranger dans l'acte =================
-  const [copies, setCopies] = useState(0);
-  const [fantome, setFantome] = useState<{ texte: string; de: Rect } | null>(null);
-  useEffect(() => { if (!s1.copie) setCopies(0); }, [s1.copie]);
-  useEffect(() => {
-    if (ecran !== 1 || s1.mode !== 'apart' || s1.copie) return;
-    const finir = () => setEtats((p) => (p.s1.copie ? p : { ...p, s1: { ...p.s1, copie: true } }));
-    if (!animer()) { finir(); return; }
-    const j: Jeton = { annule: false };
-    (async () => {
-      await pause(800);
-      for (let i = 0; i < 3; i++) {
-        if (j.annule) return;
-        const de = relatif(outilRefs.current[i], scene.current);
-        const a = relatif(champRefs.current[i], scene.current);
-        if (!de || !a) break;
-        setFantome({ texte: CHAMPS[i].valeur, de });
-        await pause(30);
-        await anime(fantomeRef.current, [
-          { transform: 'translate(0px, 0px)' },
-          { transform: `translate(${a.x - de.x}px, ${a.y - de.y}px)` },
-        ], { duration: 520 });
-        if (j.annule) return;
-        setCopies(i + 1);
-        setFantome(null);
-        await pause(260);
-      }
-      if (!j.annule) finir();
-    })();
-    return () => { j.annule = true; setFantome(null); finir(); };
-  }, [ecran, s1.mode, s1.copie, setEtats]);
-  const recopies = s1.copie ? 3 : copies;
+  const recopies = 0;
   const dansLacte = ecran >= 2 || (ecran === 1 && s1.mode === 'acte');
-  const ressaisies = s1.mode === 'acte' ? 0 : recopies;
 
   // ================= Écran 2 : le premier jet =================
   const [chrono, setChrono] = useState(0);
@@ -166,8 +133,8 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
   const proposer = useCallback(async () => {
     if (etats.s2.phase !== 'vide') return;
     if (!animer()) {
-      setEtats((p) => ({ ...p, s2: { phase: 'propose', mots: MOTS_JET.length, texte: PREMIER_JET, modifie: false, duree: DUREE_JET_MS } }));
-      annoncer(`Premier jet proposé : ${PREMIER_JET} Proposition, à relire.`);
+      setEtats((p) => ({ ...p, s2: { phase: 'propose', mots: MOTS_JET.length, texte: PREMIER_JET, modifie: false, duree: DUREE_JET_MS, ecarte: false } }));
+      annoncer(JET.annonceAffichage(PREMIER_JET));
       setTimeout(() => gestesRef.current?.focus(), 30);
       return;
     }
@@ -187,8 +154,8 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
     window.clearInterval(tic);
     if (j.annule) return;
     const duree = performance.now() - debut;
-    setEtats((p) => ({ ...p, s2: { phase: 'propose', mots: MOTS_JET.length, texte: PREMIER_JET, modifie: false, duree } }));
-    annoncer(`Premier jet proposé : ${PREMIER_JET} Proposition, à relire.`);
+    setEtats((p) => ({ ...p, s2: { phase: 'propose', mots: MOTS_JET.length, texte: PREMIER_JET, modifie: false, duree, ecarte: false } }));
+    annoncer(JET.annonceAffichage(PREMIER_JET));
     setTimeout(() => gestesRef.current?.focus(), 450);
   }, [etats.s2.phase, setEtats, annoncer]);
   // Quitter l'écran pendant l'écriture : le texte est posé d'un coup.
@@ -197,13 +164,13 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
     justeEcrit.current = false;
     jeton2.current.annule = true;
     setEtats((p) => (p.s2.phase === 'ecriture'
-      ? { ...p, s2: { phase: 'propose', mots: MOTS_JET.length, texte: PREMIER_JET, modifie: false, duree: DUREE_JET_MS } }
+      ? { ...p, s2: { phase: 'propose', mots: MOTS_JET.length, texte: PREMIER_JET, modifie: false, duree: DUREE_JET_MS, ecarte: false } }
       : p));
   }, [ecran, setEtats]);
   const ecarter = () => {
     justeEcrit.current = false;
-    setEtats((p) => ({ ...p, s2: { phase: 'vide', mots: 0, texte: '', modifie: false, duree: null } }));
-    annoncer('Proposition écartée. La rubrique est vide.');
+    setEtats((p) => ({ ...p, s2: { phase: 'vide', mots: 0, texte: '', modifie: false, duree: null, ecarte: true } }));
+    annoncer(JET.annonceEcart);
     setTimeout(() => proposerRef.current?.focus(), 30);
   };
 
@@ -215,6 +182,7 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
   const [tampon, setTampon] = useState(0);
   useEffect(() => {
     if (ecran !== 3) { setArrivee3(0); setApercu(null); return; }
+    if (etats.s2.phase === 'vide' && etats.s2.ecarte) annoncer(COMPARAISON.repartir);
     if (!animer() || etats.s3.choix) { setArriveeAnimee(false); setArrivee3(4); return; }
     setArriveeAnimee(true);
     setArrivee3(0);
@@ -248,7 +216,7 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
     }
     setEtats((p) => ({ ...p, s3: { choix: c } }));
     setTampon((n) => n + 1);
-    annoncer(`Phrase mise à jour : ${DECISIONS[c].segment} ${DECISIONS[c].trace}. ${MENTION_SIGNATURE}.`);
+    annoncer(annonceChoix(c));
   };
 
   // ================= Écran 4 : cent feuilles =================
@@ -319,17 +287,17 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
       setTraits(d ? [{ id: 'decision', d: courbe(zoneMilieu.x + 4, zoneMilieu.y, d.x - 8, d.y + 18), couleur: 'encre', visible: true }] : []);
     } else if (ecran === 5) {
       const f = relatif(feuilleRef.current, sc);
-      const cibles: (Rect | null)[] = [relatif(enteteRef.current, sc), relatif(texteRef.current, sc), relatif(traceRef.current, sc),
+      const cibles: (Rect | null)[] = [relatif(enteteRef.current, sc), relatif(texteRef.current, sc), relatif(traceRef.current ?? texteRef.current, sc),
         f ? { x: f.x, y: Math.min(f.h, H) * 0.86, w: f.w, h: 0 } : null];
       // Chaque annotation se place à la hauteur de ce qu'elle désigne, sans chevauchement.
       const hauts: number[] = [];
       cibles.forEach((c, i) => {
         const voulu = c ? c.y + c.h / 2 - 14 : i * 90;
-        const mini = i ? hauts[i - 1] + 64 : 0;
-        hauts.push(Math.max(mini, Math.min(voulu, H - 64 * (4 - i))));
+        const mini = i ? hauts[i - 1] + 40 : 0;
+        hauts.push(Math.max(mini, Math.min(voulu, H - 40 * (4 - i))));
       });
       setHauts5(hauts);
-      const debutAnnot = SW + 64;
+      const debutAnnot = SW + 44;
       setTraits(cibles.map((c, i) => ({
         id: `a${i}`,
         d: c ? courbe(debutAnnot - 10, hauts[i] + 13, c.x + c.w + 6, c.y + c.h / 2) : '',
@@ -365,13 +333,15 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
     return morceaux;
   };
 
-  const phraseDecidee = (choix: Choix | null, enApercu: Choix | null) => {
+  const phraseDecidee = (choix: Choix | null, enApercu: Choix | null, surligner: boolean) => {
     const montre = enApercu ?? choix;
     if (!montre) {
+      const [avant, apres] = HEURE_A_PRECISER.split('à préciser');
+      if (!surligner) return <>{prefixe}{HEURE_A_PRECISER}{suffixe}</>;
       return (
         <>
           {prefixe}
-          <mark className="surligneur-statique">Heure des faits : <span className="emplacement" ref={emplacementRef}>à préciser</span>.</mark>
+          <mark className="surligneur-statique">{avant}<span className="emplacement" ref={emplacementRef}>à préciser</span>{apres}</mark>
           {suffixe}
         </>
       );
@@ -387,14 +357,14 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
 
   const circonstances = (): ReactNode => {
     if (ecran <= 1) {
-      return <div className="lignes-vides" aria-label="Rubrique vide"><span /><span /><span /></div>;
+      return <div className="lignes-vides"><span className="sr-only">{FEUILLE.rubriqueVide}</span><span /><span /><span /></div>;
     }
     if (ecran === 2) {
       if (s2.phase === 'vide') {
         return (
           <div className="jet-vide">
             <Onde largeur={Math.min(280, SW - 130)} hauteur={26} intensite={0.32} />
-            <Bouton variante="primaire" attendu onClick={proposer} ref={proposerRef}>Proposer un premier jet</Bouton>
+            <Bouton variante="primaire" attendu onClick={proposer} ref={proposerRef}>{JET.bouton}</Bouton>
           </div>
         );
       }
@@ -413,7 +383,7 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
         return (
           <textarea
             className="acte-texte acte-saisie"
-            aria-label="Circonstances"
+            aria-label={FEUILLE.rubrique}
             rows={4}
             autoFocus
             value={s2.texte}
@@ -434,11 +404,10 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
         </p>
       );
     }
-    const choix = ecran === 3 ? s3.choix : (s3.choix ?? 'A1A2');
-    return <p className="acte-texte" data-testid="phrase">{phraseDecidee(choix, ecran === 3 && !voyage ? apercu : null)}</p>;
+    return <p className="acte-texte" data-testid="phrase">{phraseDecidee(s3.choix, ecran === 3 && !voyage ? apercu : null, ecran === 3)}</p>;
   };
 
-  const choixAffiche = ecran === 3 ? s3.choix : ecran === 5 ? (s3.choix ?? 'A1A2') : null;
+  const choixAffiche = ecran === 3 || ecran === 5 ? s3.choix : null;
   const gestesVisibles = ecran === 2 && s2.phase === 'propose';
   const dureeAffichee = s2.phase === 'ecriture' ? chrono : (s2.duree ?? DUREE_JET_MS);
 
@@ -461,22 +430,22 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
         }}
         aria-hidden={!(ecran === 1 && s1.mode === 'apart')}
       >
-        <p className="outil-titre">Assistant, dans un outil à part</p>
+        <p className="outil-titre">{VUES.ficheTitre}</p>
         <dl className="outil-champs">
-          {CHAMPS.map((c, i) => (
+          {CHAMPS.map((c) => (
             <div key={c.label}>
               <dt>{c.label}</dt>
-              <dd ref={(el) => { outilRefs.current[i] = el; }}>{c.valeur}</dd>
+              <dd>{c.valeur}</dd>
             </div>
           ))}
         </dl>
-        <p className="outil-note">À recopier à la main dans l’acte.</p>
+        <p className="outil-note">{VUES.ficheIndication}</p>
       </div>
 
       {/* ---------- La feuille du procès-verbal ---------- */}
-      <div className="feuille" ref={feuilleRef} style={styleFeuille} aria-label="Procès-verbal en cours de rédaction, données fictives">
+      <div className="feuille" ref={feuilleRef} style={styleFeuille} aria-label={FEUILLE.nomAccessible}>
         <div className="feuille-corps">
-          <p className="acte-titre">PV d’audition complémentaire</p>
+          <p className="acte-titre">{FEUILLE.titre}</p>
           <div className="entete-bloc" ref={enteteRef}>
           <dl className="acte-entete">
             {CHAMPS.map((c, i) => {
@@ -485,38 +454,38 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
                 <div key={c.label}>
                   <dt>{c.label}</dt>
                   <dd ref={(el) => { champRefs.current[i] = el; }}>
-                    {rempli ? <span className="valeur">{c.valeur}</span> : <span className="a-recopier">à recopier</span>}
+                    {rempli ? <span className="valeur">{c.valeur}</span> : <span className="a-recopier">{VUES.champVide}</span>}
                   </dd>
                 </div>
               );
             })}
           </dl>
-          {(ecran === 1 || ecran === 2) && dansLacte && <span className="mention">Repris du dossier</span>}
+          {(ecran === 1 || ecran === 2) && dansLacte && <span className="mention">{VUES.repereMarge}</span>}
           </div>
           <div className="rubrique">
-            <p className="rubrique-titre" id="rubrique-circonstances">Circonstances</p>
+            <p className="rubrique-titre" id="rubrique-circonstances">{FEUILLE.rubrique}</p>
             <div ref={texteRef}>{circonstances()}</div>
             {ecran === 2 && s2.phase !== 'vide' && (
-              <p className="chrono" aria-hidden="true"><span>écrit en</span> {(dureeAffichee / 1000).toFixed(1).replace('.', ',')} s</p>
+              <p className="chrono" aria-hidden="true"><span>{JET.duree}</span> {(dureeAffichee / 1000).toFixed(1).replace('.', ',')} s</p>
             )}
             {gestesVisibles && (
               <div className={`gestes-jet${justeEcrit.current ? ' montent' : ''}`}>
-                <span className="etiquette-jet">Proposition, à relire</span>
+                <span className="etiquette-jet">{JET.etat}</span>
                 <span className="gestes">
-                  <Bouton ref={gestesRef} onClick={() => { justeEcrit.current = false; setEtats((p) => ({ ...p, s2: { ...p.s2, phase: 'garde' } })); annoncer('Proposition gardée par l’enquêteur.'); }}>Garder</Bouton>
-                  <Bouton onClick={() => { justeEcrit.current = false; setEtats((p) => ({ ...p, s2: { ...p.s2, phase: 'modif' } })); }}>Modifier</Bouton>
-                  <Bouton onClick={ecarter}>Écarter</Bouton>
+                  <Bouton ref={gestesRef} onClick={() => { justeEcrit.current = false; setEtats((p) => ({ ...p, s2: { ...p.s2, phase: 'garde' } })); annoncer(JET.annonceGarde); }}>{JET.garder}</Bouton>
+                  <Bouton onClick={() => { justeEcrit.current = false; setEtats((p) => ({ ...p, s2: { ...p.s2, phase: 'modif' } })); }}>{JET.modifier}</Bouton>
+                  <Bouton onClick={ecarter}>{JET.ecarter}</Bouton>
                 </span>
               </div>
             )}
             {ecran === 2 && s2.phase === 'modif' && (
               <div className="gestes-jet">
-                <span className="etiquette-jet">Modification en cours</span>
-                <Bouton onClick={() => { setEtats((p) => ({ ...p, s2: { ...p.s2, phase: 'garde' } })); annoncer('Texte modifié et gardé par l’enquêteur.'); }}>Terminer la modification</Bouton>
+                <span className="etiquette-jet">{JET.enModification}</span>
+                <Bouton onClick={() => { setEtats((p) => ({ ...p, s2: { ...p.s2, phase: 'garde' } })); annoncer(JET.annonceModification); }}>{JET.finModification}</Bouton>
               </div>
             )}
             {ecran === 2 && s2.phase === 'garde' && (
-              <p className="gestes-jet"><span className="etiquette-jet">{s2.modifie ? 'Modifié et gardé par l’enquêteur' : 'Gardé par l’enquêteur'}</span></p>
+              <p className="gestes-jet"><span className="etiquette-jet">{JET.conserve}</span></p>
             )}
           </div>
           {choixAffiche && (
@@ -525,25 +494,27 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
             </p>
           )}
           <div className="signature">
-            <p>{MENTION_SIGNATURE}</p>
-            <p className="ligne-signature"><span>Signature de l’enquêteur</span></p>
+            <p>{FEUILLE.mentionBas}</p>
+            <p className="ligne-signature"><span>{FEUILLE.signature}</span></p>
           </div>
         </div>
         <div className={`dock${dansLacte && ecran <= 2 ? ' visible' : ''}`} aria-hidden={!(dansLacte && ecran <= 2)}>
           <span>Assistant</span>
-          <span>dans l’acte</span>
+          <span>intégré</span>
         </div>
       </div>
 
       {ecran === 1 && (
-        <p className="compteur" aria-live="off" data-testid="compteur">
-          <strong data-testid="ressaisies">{ressaisies}</strong> {ressaisies > 1 ? 'ressaisies' : 'ressaisie'}
+        <p className="compteur" data-testid="compteur">
+          {s1.mode === 'acte'
+            ? <><strong className="mot" data-testid="ressaisies">Aucun</strong> champ à recopier</>
+            : <><strong data-testid="ressaisies">3</strong> champs à recopier</>}
         </p>
       )}
 
       {/* ---------- Écran 3 : les deux déclarations ---------- */}
       <div className={`sources${ecran === 3 && arrivee3 >= 1 ? ' visible' : ''}${apercu ? ' en-apercu' : ''}`} style={{ left: SW + 28, width: W - SW - 28 }} aria-hidden={ecran !== 3}>
-        <p className="sources-titre">Deux déclarations, deux heures</p>
+        <p className="sources-titre">{COMPARAISON.titreVolet}</p>
         {(['A1', 'A2'] as Source[]).map((r, idx) => {
           const s = SOURCES[r];
           const ecartee = !!s3.choix && !SOURCES_DE[s3.choix].includes(r);
@@ -560,8 +531,8 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
             </figure>
           );
         })}
-        <p className="sources-note">L’assistant signale l’écart. Il ne tranche pas.</p>
-        <div className={`choix${!s3.choix && ecran === 3 ? ' attendu-groupe' : ''}`} role="group" aria-label="Décision de l’enquêteur">
+        <p className="sources-note">{COMPARAISON.sousExtraits}</p>
+        <div className={`choix${!s3.choix && ecran === 3 ? ' attendu-groupe' : ''}`} role="group" aria-label={COMPARAISON.groupe}>
           {ORDRE_CHOIX.map((c) => (
             <Bouton
               key={c}
@@ -607,25 +578,26 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
               style={{ left: cx(0), top: ry(r1), width: cx(10) - cx(0), height: ry(r2 + 1) - ry(r1) }}
               aria-expanded={s4.ouvert}
               aria-controls="decision-rupture"
-              aria-label="41 enquêteurs perdus entre l’ouverture et le premier jet gardé, de 72 à 31"
-              onClick={() => { setEtats((p) => ({ ...p, s4: { ...p.s4, ouvert: true } })); annoncer(MESSAGE_RUPTURE); }}
+              aria-label={MESURE.zone}
+              onClick={() => { setEtats((p) => ({ ...p, s4: { ...p.s4, ouvert: true } })); annoncer(`${MESURE.explication} ${MESURE.apres}`); }}
             />
           )}
           <div className="etapes" style={{ left: gw + 48, width: W - gw - 48 }}>
-            <p className="illustratif">Chiffres illustratifs</p>
-            <p className="etapes-legende">{ENTONNOIR_LEGENDE}</p>
-            <ol>
+            <p className="illustratif">{MESURE.mention}</p>
+            <p className="etapes-legende">{MESURE.legende}</p>
+            <p className="sr-only">{MESURE.description}</p>
+            <ol aria-hidden="true">
               {ENTONNOIR.map((e, i) => (
                 <li key={e.libelle} className={s4.etape > i ? 'visible' : ''}>
                   {i > 0 && (
-                    <span className={`chute${i === 2 ? ' chute-forte' : ''}`}>{ENTONNOIR[i - 1].valeur - e.valeur} en moins</span>
+                    <span className={`chute${i === 2 ? ' chute-forte' : ''}`}>{ecart(ENTONNOIR[i - 1].valeur - e.valeur)}</span>
                   )}
                   <span className="etape-ligne"><strong>{e.valeur}</strong> {e.libelle}</span>
                 </li>
               ))}
             </ol>
             <div id="decision-rupture" className={`decision${s4.ouvert ? ' visible' : ''}`} ref={decisionRef} hidden={!s4.ouvert} data-testid="rupture">
-              {MESSAGE_RUPTURE}
+              {MESURE.explication}
             </div>
           </div>
         </>
@@ -633,7 +605,7 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
 
       {/* ---------- Écran 5 : les quatre enseignements en marge ---------- */}
       {ecran === 5 && (
-        <ol className="annotations" style={{ left: SW + 64, width: W - SW - 64 }}>
+        <ol className="annotations" style={{ left: SW + 44, width: W - SW - 44 }} aria-hidden="true">
           {ENSEIGNEMENTS.map((e, i) => (
             <li
               key={e.n}
@@ -642,7 +614,6 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
               style={{ top: hauts5[i] ?? i * 90 }}
             >
               <span className="annot-n">{e.n}</span>
-              <span className="annot-t">{e.titre}</span>
             </li>
           ))}
         </ol>
@@ -652,11 +623,6 @@ export function Scene({ ecran, etats, setEtats, annoncer }: Props) {
       <svg className="traits" width={W} height={H} aria-hidden="true">
         {traits.filter((t) => t.d).map((t) => <TraitSvg key={`${ecran}-${t.id}`} t={t} anime={animerTraits} />)}
       </svg>
-      {fantome && (
-        <span className="fantome" ref={fantomeRef} style={{ left: fantome.de.x, top: fantome.de.y, minWidth: fantome.de.w }} aria-hidden="true">
-          {fantome.texte}
-        </span>
-      )}
       {voyage?.map((v, i) => (
         <span key={i} className="voyageur" ref={(el) => { voyageursRef.current[i] = el; }} style={{ left: v.de.x, top: v.de.y }} aria-hidden="true">
           {v.texte}

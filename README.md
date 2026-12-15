@@ -10,12 +10,12 @@ Site publié : https://theodogulan.github.io/pv-audition-demo/
 
 | Écran | Ancre | Contenu |
 | --- | --- | --- |
-| 0 | `#ecran-0` | Ouverture : de quoi il s’agit, qui parle, durée |
-| 1 | `#ecran-1` | L’outil va à l’agent, pas l’inverse (bascule « Outil à part » / « Dans l’acte ») |
-| 2 | `#ecran-2` | La première utilisation décide de tout (premier jet en moins de deux secondes) |
-| 3 | `#ecran-3` | L’IA propose, l’agent décide et signe (deux déclarations, l’enquêteur tranche) |
-| 4 | `#ecran-4` | On mesure pour savoir où agir (entonnoir, chiffres illustratifs) |
-| 5 | `#ecran-5` | Clôture : quatre enseignements et nos premières semaines |
+| 1 sur 6 | `#ecran-0` | Introduction : le cas de Camille Moreau, MIrAI Compte Rendu, de 4 % à 40 % |
+| 2 sur 6 | `#ecran-1` | Reprendre les informations de la plainte (« Outil séparé » ou « Dans le PV ») |
+| 3 sur 6 | `#ecran-2` | Rédiger les premières lignes (« Proposer un texte ») |
+| 4 sur 6 | `#ecran-3` | Quelle heure inscrire dans le PV ? (plainte, audition ou les deux) |
+| 5 sur 6 | `#ecran-4` | Quelle étape faut-il améliorer ? (exemple fictif sur 100 enquêteurs) |
+| 6 sur 6 | `#ecran-5` | Du brouillon à la signature : le PV repris de l’écran 4, quatre points à retenir |
 
 Navigation : boutons Précédent et Suivant, flèches gauche et droite du clavier, bouton Retour du navigateur.
 
@@ -50,7 +50,7 @@ Chaque push sur `main` lance les tests puis publie sur GitHub Pages (`.github/wo
 ## Arborescence
 
 ```
-src/contenu.ts     tous les textes, repris du brief (docs/brief-refonte.md)
+src/contenu.ts     tous les textes affichés et annoncés (source : docs/textes-visite.md)
 src/etats.ts       états initiaux et finaux des scènes
 src/Scene.tsx      la feuille persistante et ce qui l’entoure, écran par écran
 src/Ouverture.tsx  écran 0 : la voix devient un titre

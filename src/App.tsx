@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { BANDEAU, BANDEAU_THEODO, CLOTURE, ENSEIGNEMENTS, LEGENDE_CLOTURE, NB_ECRANS, TITRE_SITE } from './contenu';
+import { BANDEAU, BANDEAU_THEODO, CLOTURE, COMPARAISON, DECISIONS, ENSEIGNEMENTS, JET, MESURE, NAVIGATION, NB_ECRANS, numeroAccessible, progressionAccessible, TITRE_SITE, VUES } from './contenu';
 import { etatsFinaux, etatsInitiaux, sceneFaite, type Etat1, type Etats } from './etats';
-import { animer, modeFinal, mouvementReduit } from './mouvement';
+import { modeFinal, mouvementReduit } from './mouvement';
 import { Bouton } from './primitives';
 import { Ouverture } from './Ouverture';
 import { Scene } from './Scene';
@@ -17,9 +17,9 @@ function ProposEnseignement({ n, titreRef }: { n: number; titreRef: RefObject<HT
   return (
     <div className="propos">
       <p className="numero" aria-hidden="true">{e.n}</p>
-      <h1 id={`titre-${n}`} tabIndex={-1} ref={titreRef}><span className="sr-only">Enseignement {e.n} sur 4 : </span>{e.titre}</h1>
+      <h1 id={`titre-${n}`} tabIndex={-1} ref={titreRef} aria-label={numeroAccessible(e.n, e.titre)}>{e.titre}</h1>
       <div className="bloc">
-        <h2>Ce que nous avons vécu sur MIrAI Compte Rendu</h2>
+        <h2>{e.mcrTitre}</h2>
         <p>{e.mcr}</p>
       </div>
       <div className="bloc">
@@ -30,22 +30,15 @@ function ProposEnseignement({ n, titreRef }: { n: number; titreRef: RefObject<HT
   );
 }
 
-function ProposCloture({ titreRef, revoir, immediat }: { titreRef: RefObject<HTMLHeadingElement>; revoir(): void; immediat: boolean }) {
-  // Le bloc paraît une fois les quatre enseignements posés en marge, sans effet.
-  const [bloc, setBloc] = useState(immediat);
-  useEffect(() => {
-    if (immediat) return;
-    const t = window.setTimeout(() => setBloc(true), 2450);
-    return () => clearTimeout(t);
-  }, [immediat]);
+function ProposCloture({ titreRef, revoir }: { titreRef: RefObject<HTMLHeadingElement>; revoir(): void }) {
   return (
     <div className="propos">
       <p className="numero numero-texte" aria-hidden="true">Fin</p>
       <h1 id="titre-5" tabIndex={-1} ref={titreRef}>{CLOTURE.titre}</h1>
-      <div className={`engagements${bloc ? '' : ' masque'}`}>
-        <h2>{CLOTURE.blocTitre}</h2>
+      <div className="points-retenir">
+        <h2>{CLOTURE.pointsTitre}</h2>
         <ol>
-          {CLOTURE.engagements.map((t, i) => <li key={t}><span className="engagement-n">{i + 1}</span>{t}</li>)}
+          {CLOTURE.points.map((t, i) => <li key={t}><span className="point-n">{i + 1}</span>{t}</li>)}
         </ol>
       </div>
       <Bouton variante="primaire" attendu className="grand" onClick={revoir}>{CLOTURE.bouton}</Bouton>
@@ -89,29 +82,44 @@ function Fil({ ecran }: { ecran: number }) {
       </svg>
       <p className="fil-texte" data-testid="progression">
         <span aria-hidden="true">{ecran + 1} / {NB_ECRANS}</span>
-        <span className="sr-only">Écran {ecran + 1} sur {NB_ECRANS}</span>
+        <span className="sr-only">{progressionAccessible(ecran + 1)}</span>
       </p>
     </div>
   );
 }
 
-function Legende({ texte, etiquette }: { texte: string; etiquette: string }) {
+function Legende({ texte }: { texte: string }) {
   return (
     <Fondu cle={texte} sens={1} className="legende-fondu">
-      <p className="legende" data-testid="legende"><span className="legende-etiquette">{etiquette}</span> {texte}</p>
+      <p className="legende" data-testid="legende">{texte}</p>
     </Fondu>
   );
 }
 
+/** Sous l'illustration : la consigne, puis le résultat une fois l'action faite. */
+function texteLegende(ecran: number, e: Etats): string | null {
+  switch (ecran) {
+    case 1: return !e.s1.fait ? VUES.consigne : e.s1.mode === 'acte' ? VUES.resultatPv : VUES.resultatSepare;
+    case 2:
+      if (e.s2.phase === 'vide') return e.s2.ecarte ? JET.apresEcart : JET.consigne;
+      return e.s2.phase === 'garde' ? JET.apresGarde : JET.apresAffichage;
+    case 3: return e.s3.choix ? DECISIONS[e.s3.choix].explication : COMPARAISON.consigne;
+    case 4: return e.s4.ouvert ? MESURE.apres : MESURE.consigne;
+    case 5: return CLOTURE.sousPv;
+    default: return null;
+  }
+}
+
 function Bascule({ s1, maj, annoncer }: { s1: Etat1; maj(e: Etat1): void; annoncer(m: string): void }) {
   const choisir = (mode: Etat1['mode']) => {
-    maj({ ...s1, mode, fait: s1.fait || mode === 'acte', copie: true });
-    annoncer(mode === 'acte' ? 'Dans l’acte : zéro ressaisie.' : 'Outil à part : trois ressaisies.');
+    const fait = s1.fait || mode === 'acte';
+    maj({ ...s1, mode, fait, copie: true });
+    if (fait) annoncer(mode === 'acte' ? VUES.resultatPv : VUES.resultatSepare);
   };
   return (
-    <div className="bascule" role="group" aria-label="Situation">
-      <Bouton variante="secondaire" aria-pressed={s1.mode === 'apart'} onClick={() => choisir('apart')}>Outil à part</Bouton>
-      <Bouton variante={s1.fait ? 'secondaire' : 'primaire'} attendu={!s1.fait} aria-pressed={s1.mode === 'acte'} onClick={() => choisir('acte')}>Dans l’acte</Bouton>
+    <div className="bascule" role="group" aria-label={VUES.selecteur}>
+      <Bouton variante="secondaire" aria-pressed={s1.mode === 'apart'} onClick={() => choisir('apart')}>{VUES.separe}</Bouton>
+      <Bouton variante={s1.fait ? 'secondaire' : 'primaire'} attendu={!s1.fait} aria-pressed={s1.mode === 'acte'} onClick={() => choisir('acte')}>{VUES.dansPv}</Bouton>
     </div>
   );
 }
@@ -155,6 +163,7 @@ export default function App() {
 
   useEffect(() => {
     document.title = `${ecran + 1} / ${NB_ECRANS} · ${TITRE_SITE}`;
+    setAnnonce(''); // une annonce de l'écran précédent devient caduque
     if (premierRendu.current) { premierRendu.current = false; return; }
     titreRef.current?.focus({ preventScroll: true });
   }, [ecran]);
@@ -173,7 +182,7 @@ export default function App() {
 
   const fait = sceneFaite(etats, ecran);
   const suivantEnAvant = ecran >= 1 && ecran <= 4 && fait;
-  const e = ecran >= 1 && ecran <= 4 ? ENSEIGNEMENTS[ecran - 1] : null;
+  const legende = texteLegende(ecran, etats);
 
   let propos: ReactNode = null;
   if (ecran >= 1 && ecran <= 4) propos = <ProposEnseignement n={ecran} titreRef={titreRef} />;
@@ -181,7 +190,6 @@ export default function App() {
     propos = (
       <ProposCloture
         titreRef={titreRef}
-        immediat={!animer()}
         revoir={() => { setEtats(etatsInitiaux()); aller(0); }}
       />
     );
@@ -200,8 +208,7 @@ export default function App() {
             <Scene ecran={ecran} etats={etats} setEtats={setEtats} annoncer={annoncer} />
             <div className="legende-ligne">
               {ecran === 1 && <Bascule s1={etats.s1} maj={(s1) => setEtats((p) => ({ ...p, s1 }))} annoncer={annoncer} />}
-              {e && <Legende texte={fait ? e.apres : e.avant} etiquette={fait ? 'À observer :' : 'À faire :'} />}
-              {ecran === 5 && <Legende texte={LEGENDE_CLOTURE} etiquette="À observer :" />}
+              {legende && <Legende texte={legende} />}
             </div>
           </div>
         </div>
@@ -209,15 +216,16 @@ export default function App() {
       </main>
       <footer className="pied">
         <Fil ecran={ecran} />
-        <nav className="navigation" aria-label="Navigation de la visite">
-          <Bouton variante="discret" onClick={() => aller(ecran - 1)} disabled={ecran === 0}>Précédent</Bouton>
+        <nav className="navigation" aria-label={NAVIGATION.nom}>
+          <Bouton variante="discret" aria-label={NAVIGATION.precedentAccessible} onClick={() => aller(ecran - 1)} disabled={ecran === 0}>{NAVIGATION.precedent}</Bouton>
           <Bouton
             variante={suivantEnAvant ? 'primaire' : 'secondaire'}
             className="suivant"
+            aria-label={NAVIGATION.suivantAccessible}
             onClick={() => aller(ecran + 1)}
             disabled={ecran === NB_ECRANS - 1}
           >
-            Suivant
+            {NAVIGATION.suivant}
           </Bouton>
         </nav>
       </footer>

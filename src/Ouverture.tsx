@@ -72,20 +72,21 @@ export function Ouverture({ actif, titreRef, commencer }: { actif: boolean; titr
             ))}
           </h1>
         </div>
-        <p className={`sous-titre apparait${atteint('texte') ? ' visible' : ''}`}>{ACCUEIL.sousTitre}</p>
-        <p className={`texte-courant apparait${atteint('texte') ? ' visible' : ''}`}>{ACCUEIL.texte}</p>
+        <p className={`sous-titre apparait${atteint('texte') ? ' visible' : ''}`}>{ACCUEIL.accroche}</p>
+        <p className={`texte-courant apparait${atteint('texte') ? ' visible' : ''}`}>{ACCUEIL.presentation}</p>
         <div className={`apparait${atteint('texte') ? ' visible' : ''}`}>
           <Bouton variante="primaire" attendu className="grand" onClick={commencer} tabIndex={actif ? 0 : -1}>{ACCUEIL.bouton}</Bouton>
         </div>
       </div>
       <figure className={`chiffre apparait${atteint('chiffre') ? ' visible' : ''}`}>
-        <p className="chiffre-nom">MIrAI Compte Rendu</p>
-        <div className="pastilles" aria-hidden="true">
+        <p className="chiffre-nom">{ACCUEIL.graphTitre}</p>
+        <p className="chiffre-valeurs" aria-hidden="true">{ACCUEIL.chiffres}</p>
+        <div className="pastilles" role="img" aria-label={ACCUEIL.description}>
           {Array.from({ length: PASTILLES }, (_, i) => <span key={i} className={i < remplies ? 'remplie' : ''} />)}
         </div>
         <figcaption>
-          <span className="chiffre-texte">{ACCUEIL.chiffreTexte}</span>
-          <span className="chiffre-legende">{ACCUEIL.pastilles}</span>
+          <span className="chiffre-texte">{ACCUEIL.legende}</span>
+          <span className="chiffre-legende">{ACCUEIL.cle}</span>
         </figcaption>
       </figure>
     </section>

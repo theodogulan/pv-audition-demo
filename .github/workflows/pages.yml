@@ -1,6 +1,9 @@
-# Déploiement manuel sur GitHub Pages. Ne se lance que depuis l'onglet Actions (workflow_dispatch).
+# Déploiement sur GitHub Pages : à chaque push sur main, ou à la main depuis l'onglet Actions.
 name: Déployer la démo (GitHub Pages)
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
   pages: write

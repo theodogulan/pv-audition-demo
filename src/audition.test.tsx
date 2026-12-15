@@ -79,7 +79,7 @@ describe('le parcours, selon la grille de recette', () => {
 
   it('T23 : bandeau permanent, fiche de l’étape 2 absente des deux états du premier écran', async () => {
     const user = monter();
-    const mention = 'Démonstration de Theodo · Dossier fictif. Ce site n’est pas un service de l’État.';
+    const mention = 'Ce site n’est pas un service de l’État.';
     const fiche = () => document.body.textContent?.includes('Informations de la plainte');
     expect(document.querySelector('.bandeau')?.textContent).toContain(mention);
     expect(fiche()).toBe(false);

@@ -57,7 +57,7 @@ const bouton = (page, nom) => page.getByRole('button', { name: nom, exact: true 
 const nbPassages = (page) => page.locator('[data-testid="passage"]').count();
 const LIRE = 'Lire la plainte de Camille Moreau';
 const QUESTION = 'Comment rester fidèle aux propos d’une victime dans un procès-verbal ?';
-const MENTION = 'Démonstration de Theodo · Dossier fictif. Ce site n’est pas un service de l’État.';
+const MENTION = 'Ce site n’est pas un service de l’État.';
 /** État du premier écran, lu dans la page. */
 const premier = (page) => page.evaluate(() => {
   const op = (el) => (el ? Number(getComputedStyle(el).opacity) : 0);

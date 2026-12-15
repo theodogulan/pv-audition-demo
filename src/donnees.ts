@@ -3,7 +3,7 @@
 
 export const NB_ETAPES = 6;
 export const TITRE_SITE = 'Une audition en trois minutes';
-export const BANDEAU = 'Démonstration de Theodo · Dossier fictif. Ce site n’est pas un service de l’État.';
+export const BANDEAU = 'Ce site n’est pas un service de l’État.';
 
 /** Réglage unique : passer à false retire le sélecteur d'éditeur et la ligne XPN, sans autre modification. */
 export const AFFICHER_XPN = true;

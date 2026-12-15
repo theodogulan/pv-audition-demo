@@ -1,12 +1,13 @@
 // La scène : la feuille du PV, toujours présente, et à sa droite la colonne des sources.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  A2, BILAN, EDITEURS, ERREUR, ETAPE1, ETAPE2, ETAPE3, ETAPE5, ETAPE6, FEUILLE, FRAGMENTS_P1, MOTS_P1, NOM_SOURCE, P1, PLAINTE,
+  A2, BILAN, EDITEURS, ERREUR, ETAPE1, ETAPE2, ETAPE3, ETAPE5, ETAPE6, FEUILLE, FRAGMENTS_P1, MOTS_P1, NOM_SOURCE, P1, PLAINTE, PROLOGUE,
   documentDe, type Origine, type SourceId,
 } from './donnees';
 import { animer, courbe, pause, relatif, type Jeton, type Rect } from './mouvement';
 import { Bouton, Onde, Surligne } from './primitives';
 import { Frise } from './Frise';
+import type { Ouverture } from './ouverture';
 import { reveler } from './secret';
 import { aucuneAction, appliquerAjout, bilan, idPassage, planAjout, reformulation, type Passage, type Session } from './session';
 
@@ -31,7 +32,6 @@ const CHAMPS = [
   { label: 'Date', valeur: PLAINTE.date },
   { label: 'Lieu', valeur: PLAINTE.lieu },
 ];
-let ouvertureJouee = false;
 
 interface Trait { id: string; d: string; couleur: 'encre' | 'douce'; }
 const extremites = (d: string): [number, number][] => {
@@ -79,6 +79,7 @@ function CarteSource({ id, surligne, anime, refSurligne, etiquette }: {
 
 interface Props {
   ecran: number;
+  ouverture: Ouverture;
   session: Session;
   maj: Maj;
   annoncer(m: string): void;
@@ -87,7 +88,7 @@ interface Props {
   fermerConsultation(): void;
 }
 
-export function Scene({ ecran, session: s, maj, annoncer, consultation, consulterSources, fermerConsultation }: Props) {
+export function Scene({ ecran, ouverture, session: s, maj, annoncer, consultation, consulterSources, fermerConsultation }: Props) {
   const scene = useRef<HTMLDivElement>(null);
   const [taille, setTaille] = useState({ w: 0, h: 0 });
   const [pret, setPret] = useState(false);
@@ -133,23 +134,13 @@ export function Scene({ ecran, session: s, maj, annoncer, consultation, consulte
   const gesteRef = useRef<HTMLButtonElement>(null);
   heureRefs.current = [];
 
-  // ================= Étape 1 : la plainte s'écrit sur la feuille =================
-  const [ouverture, setOuverture] = useState<'onde' | 'ecrit' | 'fin'>(() => (ecran === 0 && animer() && !ouvertureJouee ? 'onde' : 'fin'));
-  useEffect(() => {
-    if (ouverture === 'fin') { ouvertureJouee = true; return; }
-    ouvertureJouee = true;
-    const t = [window.setTimeout(() => setOuverture('ecrit'), 450), window.setTimeout(() => setOuverture('fin'), 1950)];
-    const couper = (e: Event) => { if (e.type === 'keydown') e.preventDefault(); e.stopPropagation(); t.forEach(clearTimeout); setOuverture('fin'); };
-    window.addEventListener('pointerdown', couper, { capture: true, once: true });
-    window.addEventListener('keydown', couper, { capture: true, once: true });
-    return () => {
-      t.forEach(clearTimeout);
-      window.removeEventListener('pointerdown', couper, { capture: true });
-      window.removeEventListener('keydown', couper, { capture: true });
-    };
-    // La séquence d'ouverture ne se joue qu'une fois.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // ================= Étape 1 : le prologue, puis la plainte sur la même feuille =================
+  const prologue = ecran === 0 && ouverture.etat === 'prologue';
+  const phaseP = ouverture.etat === 'prologue' ? ouverture.phase : 4;
+  const phasePl = ouverture.etat === 'plainte' ? ouverture.phase : null;
+  /** Les traits du prologue restent sur la feuille jusqu'à ce qu'ils s'effacent pour la plainte. */
+  const traitsPrologue = prologue || phasePl === 'efface';
+  const plainteVisible = !prologue && phasePl !== 'efface';
 
   // ================= Étape 3 : le premier texte =================
   const jeton = useRef<Jeton>({ annule: false });
@@ -590,9 +581,9 @@ export function Scene({ ecran, session: s, maj, annoncer, consultation, consulte
   const valeursPv = ecran >= 2 || s.vue === 'pv';
   const lettres = Array.from(PLAINTE.A1);
   return (
-    <div className={`scene ecran-${ecran}${pret ? ' pret' : ''}`} ref={scene} style={{ '--sw': `${SW}px` } as CSSProperties} data-testid="scene">
-      {/* Étape 2 : la fiche séparée, qui vient se ranger contre la feuille */}
-      <div
+    <div className={`scene ecran-${ecran}${pret ? ' pret' : ''}${ouverture.etat === 'prologue' && ouverture.direct ? ' prologue-direct' : ''}`} ref={scene} style={{ '--sw': `${SW}px` } as CSSProperties} data-testid="scene">
+      {/* Étape 2 : la fiche séparée, qui vient se ranger contre la feuille. Absente du premier écran, même pour la lecture vocale. */}
+      {ecran >= 1 && <div
         className={`outil${ecran === 1 && s.vue === 'separe' ? ' visible' : ''}`}
         style={{
           width: outilW,
@@ -605,33 +596,52 @@ export function Scene({ ecran, session: s, maj, annoncer, consultation, consulte
         <dl className="outil-champs">
           {CHAMPS.map((c) => <div key={c.label}><dt>{c.label}</dt><dd>{c.valeur}</dd></div>)}
         </dl>
-      </div>
+      </div>}
 
       {/* La feuille */}
       <div
-        className={`feuille${pv ? ` cadre cadre-${s.editeur.toLowerCase()}` : ''}`}
+        className={`feuille${pv ? ` cadre cadre-${s.editeur.toLowerCase()}` : ''}${prologue && phaseP < 2 ? ' absente' : ''}`}
         ref={feuilleRef}
         style={{ width: SW, minHeight: SH, transform: `translate(${fx}px, 0px)` }}
-        aria-label={pv ? FEUILLE.nomAccessible : ETAPE1.feuilleTitre}
+        aria-label={pv ? FEUILLE.nomAccessible : traitsPrologue ? PROLOGUE.feuilleTitre : ETAPE1.feuilleTitre}
         role="region"
         data-testid="feuille"
       >
         {pv && <div className="editeur-barre" aria-hidden="true">{EDITEURS[s.editeur]}</div>}
-        <div className="feuille-corps" key={pv ? 'pv' : 'plainte'}>
+        <div className="feuille-corps" key={pv ? 'pv' : 'ouverture'}>
           {!pv ? (
             <>
-              <p className="acte-titre">{ETAPE1.feuilleTitre}</p>
-              <div className="plainte-zone">
-                {ouverture !== 'fin' && (
-                  <span className="onde-plainte"><Onde largeur={Math.min(260, SW - 140)} hauteur={30} intensite={1} resorbee={ouverture === 'ecrit'} dureeResorption={1200} /></span>
-                )}
-                <blockquote className="citation-plainte" aria-label={`« ${PLAINTE.A1} »`} data-testid="plainte">
-                  {Array.from(`« ${insecable(PLAINTE.A1)} »`).map((l, i) => (
-                    <span key={i} aria-hidden="true" className={`lettre${ouverture !== 'onde' ? ' ecrite' : ''}`} style={{ '--i': i, '--n': lettres.length + 4 } as CSSProperties}>{l}</span>
+              <p className="acte-titre" key={traitsPrologue ? 'pv' : 'plainte'}>{traitsPrologue ? PROLOGUE.feuilleTitre : ETAPE1.feuilleTitre}</p>
+              {traitsPrologue && (
+                <div className={`lignes-prologue${phaseP >= 2 ? ' tracees' : ''}${phaseP >= 3 ? ' surlignee' : ''}${phasePl === 'efface' ? ' sort' : ''}`} aria-hidden="true">
+                  {[100, 93, 97, 58].map((l, i) => (
+                    <span key={i} className="ligne-texte" style={{ width: `${l}%`, '--i': i } as CSSProperties}>
+                      {i === 1 && <span className="ligne-surligne" />}
+                    </span>
                   ))}
-                </blockquote>
-              </div>
-              <p className={`sous-extrait${ouverture === 'fin' ? ' visible' : ''}`}>{ETAPE1.sousExtrait}</p>
+                </div>
+              )}
+              {plainteVisible && (
+                <>
+                  <div className="plainte-zone">
+                    {(phasePl === 'onde' || phasePl === 'ecrit') && (
+                      <span className="onde-plainte"><Onde largeur={Math.min(260, SW - 140)} hauteur={30} intensite={1} resorbee={phasePl === 'ecrit'} dureeResorption={1100} /></span>
+                    )}
+                    <blockquote className="citation-plainte" aria-label={`« ${PLAINTE.A1} »`} data-testid="plainte">
+                      {Array.from(`« ${insecable(PLAINTE.A1)} »`).map((l, i) => (
+                        <span key={i} aria-hidden="true" className={`lettre${phasePl !== 'onde' ? ' ecrite' : ''}`} style={{ '--i': i, '--n': lettres.length + 4 } as CSSProperties}>{l}</span>
+                      ))}
+                    </blockquote>
+                  </div>
+                  <p className={`sous-extrait${phasePl === 'fin' ? ' visible' : ''}`}>{ETAPE1.sousExtrait}</p>
+                </>
+              )}
+              {traitsPrologue && (
+                <div className={`signature-prologue${phaseP >= 3 ? ' tracee' : ''}${phasePl === 'efface' ? ' sort' : ''}`} style={{ top: Math.min(SH, H) - 64 }}>
+                  <span className="signature-trait" aria-hidden="true" />
+                  <span className="signature-mention">{PROLOGUE.signature}</span>
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -668,6 +678,14 @@ export function Scene({ ecran, session: s, maj, annoncer, consultation, consulte
           )}
         </div>
       </div>
+
+      {/* Prologue : l'onde se dessine, puis laisse place à la feuille */}
+      {prologue && phaseP < 4 && (
+        <div className={`onde-prologue${phaseP >= 1 ? ' dessinee' : ''}`} style={{ left: fx + 34, top: Math.round(SH * 0.12) }} aria-hidden="true">
+          <Onde largeur={SW - 90} hauteur={56} intensite={1} resorbee={phaseP >= 2} dureeResorption={1100} />
+          <span className="onde-cache" />
+        </div>
+      )}
 
       {ecran === 1 && (
         <p className="compteur" data-testid="compteur">

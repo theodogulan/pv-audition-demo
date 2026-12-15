@@ -376,3 +376,44 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 
 .fragment.lie { background: var(--surligneur); border-radius: 0.28em 0.55em 0.32em 0.5em / 0.55em 0.3em 0.5em 0.35em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .feuille { transition: transform 450ms var(--courbe), opacity 450ms var(--courbe); }
+
+/* ---------- Premier écran : le prologue, puis la plainte ---------- */
+.bandeau-mention { min-width: 0; }
+.recit p + p { margin-top: 0.65em; }
+.titre-prologue .fragment-titre { display: block; opacity: 0; transform: translateY(10px); transition: opacity 500ms var(--courbe), transform 600ms var(--courbe); }
+.titre-prologue .fragment-titre.visible { opacity: 1; transform: none; }
+.prologue-suite { position: relative; }
+.apparait { opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 400ms var(--courbe), transform 500ms var(--courbe); }
+.apparait.visible { opacity: 1; transform: none; pointer-events: auto; }
+.apparait-tard.visible { transition-delay: 350ms; }
+[data-testid="commencer"].visible { transition-delay: 150ms; }
+.prologue.direct .fragment-titre, .prologue.direct .apparait { transition: none; }
+.passer { position: absolute; left: 0; top: 0; font-size: 14px; color: var(--douce); }
+
+.feuille.absente { opacity: 0; }
+.scene.prologue-direct .feuille { transition: transform 450ms var(--courbe); }
+.scene.prologue-direct .lignes-prologue *, .scene.prologue-direct .signature-prologue * { transition: none !important; }
+.lignes-prologue { padding-top: 0.6em; transition: opacity 300ms linear; }
+.ligne-texte { position: relative; display: block; height: 0.5em; margin-bottom: 1.05em; border-radius: 3px; background: #dfe4ec; transform: scaleX(0); transform-origin: left center; transition: transform 500ms var(--courbe) calc(250ms + var(--i) * 150ms); }
+.lignes-prologue.tracees .ligne-texte { transform: scaleX(1); }
+.ligne-surligne { position: absolute; left: -0.2em; right: -0.2em; top: -0.35em; bottom: -0.35em; z-index: -1; background: var(--surligneur); border-radius: 0.28em 0.55em 0.32em 0.5em / 0.55em 0.3em 0.5em 0.35em; transform: scaleX(0); transform-origin: left center; transition: transform 550ms ease-out; }
+.ligne-texte:has(.ligne-surligne) { isolation: isolate; }
+.lignes-prologue.surlignee .ligne-surligne { transform: scaleX(1); }
+.ecran-0 .feuille-corps { position: static; }
+.signature-prologue { position: absolute; left: 42px; right: 88px; transition: opacity 300ms linear; }
+.signature-trait { display: block; width: 62%; height: 1px; background: #b9c1cf; transform: scaleX(0); transform-origin: left center; transition: transform 700ms var(--courbe); }
+.signature-mention { display: block; margin-top: 4px; font-family: var(--f-theodo); font-size: 11.5px; color: var(--douce); opacity: 0; transition: opacity 400ms linear 400ms; }
+.signature-prologue.tracee .signature-trait { transform: scaleX(1); }
+.signature-prologue.tracee .signature-mention { opacity: 1; }
+.lignes-prologue.sort, .signature-prologue.sort { opacity: 0; }
+.ecran-0 .acte-titre { animation: pose 260ms var(--courbe); }
+.onde-prologue { position: absolute; z-index: 4; overflow: hidden; pointer-events: none; }
+.onde-prologue .onde { display: block; }
+.onde-cache { position: absolute; inset: 0; background: var(--fond); transform: translateX(0); transition: transform 1300ms linear; }
+.onde-prologue.dessinee .onde-cache { transform: translateX(101%); }
+.outil.visible { animation: pose 200ms linear; }
+@media (max-width: 900px) {
+  .onde-prologue { display: none !important; }
+  .signature-prologue { position: static; margin-top: 2em; }
+  .ecran-0 .feuille-corps { position: relative; }
+}

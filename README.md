@@ -4,20 +4,20 @@ Démonstration de Theodo, inspirée de MIrAI Compte Rendu (MCR). Le visiteur mè
 
 > Dossier fictif, propositions préécrites, aucun service connecté. Ce site n’est pas un service de l’État.
 
-Spécification : `docs/evolution-audition-v2.md`.
+Spécification : `docs/evolution-audition-v2.md`, complétée par `docs/prologue.md` pour le premier écran.
 
 ## Les six étapes
 
 | Étape | Adresse | Ce que fait le visiteur |
 | --- | --- | --- |
-| 1 | `#ecran-0` | Il prend connaissance de la plainte en ligne. |
+| 1 | `#ecran-0` | Il lit le prologue (cinq secondes d’animation, interrompues par le premier geste), puis la plainte en ligne. |
 | 2 | `#ecran-1` | Il retrouve dans le PV trois informations déjà saisies. |
 | 3 | `#ecran-2` | Il demande un premier texte et consulte l’origine de la phrase. |
 | 4 | `#ecran-3` | Il compare deux horaires et peut poser une question à Camille Moreau. |
 | 5 | `#ecran-4` | Il repère une erreur dans une proposition et la corrige. |
 | 6 | `#ecran-5` | Il relit son brouillon et découvre le bilan de ses actions. |
 
-**Mode capture** : `?etat=final` affiche à chaque adresse l’état final d’un parcours type, sans animation, signalé au bilan par « Exemple de parcours ». Sans ce paramètre, rien n’est crédité au visiteur.
+**Mode capture** : `?etat=final` ouvre la plainte au premier écran et affiche à chaque adresse l’état final d’un parcours type, sans animation, signalé au bilan par « Exemple de parcours ». Sans ce paramètre, rien n’est crédité au visiteur.
 
 ## Commandes
 
@@ -41,7 +41,8 @@ src/Scene.tsx    la feuille du PV, toujours présente, la colonne des sources, l
 src/Frise.tsx    la frise des deux horaires
 src/Volet.tsx    le volet latéral (MCR, fonctionnement, mesure du temps gagné)
 src/App.tsx      navigation, colonne gauche, consignes, bandeau, mode capture
-e2e/audition.mjs recette des seize tests dans Chrome
+e2e/audition.mjs recette des tests 1 à 23 dans Chrome
+src/ouverture.ts les deux états du premier écran et leurs instants
 ```
 
 **Retirer XPN** : passer `AFFICHER_XPN` à `false` dans `src/donnees.ts` retire le sélecteur et la ligne XPN du volet, sans autre modification.

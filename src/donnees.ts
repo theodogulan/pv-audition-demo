@@ -3,6 +3,7 @@
 
 export const NB_ETAPES = 6;
 export const TITRE_SITE = 'Une audition en trois minutes';
+export const BANDEAU = 'Démonstration de Theodo · Dossier fictif. Ce site n’est pas un service de l’État.';
 
 /** Réglage unique : passer à false retire le sélecteur d'éditeur et la ligne XPN, sans autre modification. */
 export const AFFICHER_XPN = true;
@@ -38,9 +39,23 @@ export const LIENS = { pourquoi: 'Pourquoi cette démonstration ?', mcr: 'Ce que
 export const ENSEIGNEMENT_LIBELLE = 'Ce que nous avons appris avec MCR';
 
 // ---- Étape 1 ----
+export const PROLOGUE = {
+  titre: ['Comment rester fidèle', 'aux propos d’une victime', 'dans un procès-verbal ?'],
+  intro: [
+    'Theodo a développé MIrAI Compte Rendu au sein du ministère de l’Intérieur. L’outil transcrit les réunions et prépare un compte rendu que l’agent relit et corrige.',
+    'Dans cette simulation, vous menez l’audition de Camille Moreau. Sur le même principe, un assistant vous propose un passage pour le procès-verbal. Vous le comparez aux propos de Camille et décidez ce qu’il faut garder ou corriger.',
+  ],
+  bouton: 'Lire la plainte de Camille Moreau',
+  passer: 'Passer l’animation',
+  feuilleTitre: 'Procès-verbal',
+  signature: 'Signature de l’enquêteur',
+};
 export const ETAPE1 = {
   titre: 'Vous recevez Camille Moreau en audition',
-  intro: 'Camille Moreau a déposé plainte en ligne pour le vol de son vélo. Elle vient aujourd’hui préciser les circonstances de sa disparition. Vous allez rédiger ce passage du procès-verbal avec elle.',
+  intro: [
+    'Camille Moreau a déposé plainte en ligne pour le vol de son vélo. Vous la recevez aujourd’hui pour préciser le déroulement des faits.',
+    'Dans sa plainte, elle écrit « vers 18 h 30 ». Au cours de l’audition, cherchez à savoir ce qu’elle a vu à cette heure-là.',
+  ],
   feuilleTitre: 'Plainte en ligne · Extrait',
   sousExtrait: 'Camille Moreau · 17 juin · Place des Tilleuls',
   bouton: 'Commencer l’audition',

@@ -59,13 +59,53 @@ describe('la session et le bilan', () => {
 });
 
 describe('le parcours, selon la grille de recette', () => {
-  it('étape 1 : la plainte, puis « Commencer l’audition »', async () => {
+  it('étape 1 : le prologue, puis la plainte, puis « Commencer l’audition »', async () => {
     const user = monter();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Vous recevez Camille Moreau en audition');
+    // Sans animation possible, le prologue est complet dès l'ouverture, d'un seul titre.
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Comment rester fidèle aux propos d’une victime dans un procès-verbal ?');
     expect(document.title).toBe('1 / 6 · Une audition en trois minutes');
+    expect(screen.getByTestId('progression').textContent).toContain('1 / 6');
+    expect(document.querySelector('.numero')).toBeNull();
+    expect(screen.queryByTestId('plainte')).toBeNull();
+    expect(screen.queryByText('Passer l’animation')).toBeNull();
+    expect(document.querySelector('.navigation .suivant')?.textContent).toBe('Lire la plainte de Camille Moreau');
+    await user.click(screen.getAllByRole('button', { name: 'Lire la plainte de Camille Moreau' })[0]);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Vous recevez Camille Moreau en audition');
     expect(screen.getByTestId('plainte').getAttribute('aria-label')).toBe('« Vol de mon vélo vers 18 h 30. »');
+    expect(window.location.hash).not.toBe('#ecran-1');
     await user.click(screen.getAllByRole('button', { name: 'Commencer l’audition' })[0]);
     expect(window.location.hash).toBe('#ecran-1');
+  });
+
+  it('T23 : bandeau permanent, fiche de l’étape 2 absente des deux états du premier écran', async () => {
+    const user = monter();
+    const mention = 'Démonstration de Theodo · Dossier fictif. Ce site n’est pas un service de l’État.';
+    const fiche = () => document.body.textContent?.includes('Informations de la plainte');
+    expect(document.querySelector('.bandeau')?.textContent).toContain(mention);
+    expect(fiche()).toBe(false);
+    await user.click(screen.getAllByRole('button', { name: 'Lire la plainte de Camille Moreau' })[0]);
+    expect(document.querySelector('.bandeau')?.textContent).toContain(mention);
+    expect(fiche()).toBe(false);
+    await user.click(screen.getAllByRole('button', { name: 'Commencer l’audition' })[0]);
+    expect(fiche()).toBe(true);
+    expect(document.querySelector('.bandeau')?.textContent).toContain(mention);
+  });
+
+  it('T19 et T22 : un retour au premier écran montre la plainte, recommencer montre le prologue, le mode capture la plainte', async () => {
+    const user = monter('/#ecran-1');
+    await user.click(btn('Étape précédente'));
+    expect(window.location.hash).toBe('#ecran-0');
+    expect(screen.getByTestId('plainte')).toBeTruthy();
+    act(() => { window.location.hash = '#ecran-5'; window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    await user.click(btn('Recommencer la démonstration'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Comment rester fidèle');
+    expect(screen.queryByTestId('plainte')).toBeNull();
+  });
+
+  it('T22 : avec ?etat=final, le premier écran ouvre la plainte', () => {
+    monter('/?etat=final#ecran-0');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Vous recevez Camille Moreau en audition');
+    expect(screen.getByTestId('plainte')).toBeTruthy();
   });
 
   it('T1 : les allers-retours entre les vues ne multiplient pas les champs repris', async () => {

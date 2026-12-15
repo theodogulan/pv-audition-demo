@@ -55,6 +55,26 @@ async function etat(page, nom) {
 const suivant = (page) => page.locator('.navigation .suivant').click();
 const bouton = (page, nom) => page.getByRole('button', { name: nom, exact: true });
 const nbPassages = (page) => page.locator('[data-testid="passage"]').count();
+const LIRE = 'Lire la plainte de Camille Moreau';
+const QUESTION = 'Comment rester fidèle aux propos d’une victime dans un procès-verbal ?';
+const MENTION = 'Démonstration de Theodo · Dossier fictif. Ce site n’est pas un service de l’État.';
+/** État du premier écran, lu dans la page. */
+const premier = (page) => page.evaluate(() => {
+  const op = (el) => (el ? Number(getComputedStyle(el).opacity) : 0);
+  const prologue = document.querySelector('.fondu-entrant [data-testid="prologue"]');
+  return {
+    hash: location.hash,
+    titre: document.querySelector('.fondu-entrant h1')?.textContent ?? '',
+    prologueComplet: !!prologue && [...prologue.querySelectorAll('.fragment-titre')].every((f) => op(f) > 0.99)
+      && op(prologue.querySelector('.recit')) > 0.99 && op(prologue.querySelector('.bouton')) > 0.99,
+    passer: !!document.querySelector('.passer'),
+    plainte: !!document.querySelector('[data-testid="plainte"]'),
+    citationComplete: !!document.querySelector('[data-testid="plainte"]') && [...document.querySelectorAll('.citation-plainte .lettre')].every((l) => op(l) > 0.99),
+    commencer: op(document.querySelector('.fondu-entrant [data-testid="commencer"]')),
+    feuille: (() => { const f = document.querySelector('.feuille'); const r = f?.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y), o: op(f) } : null; })(),
+    progression: document.querySelector('[data-testid="progression"]')?.textContent ?? '',
+  };
+});
 const annotation = async (page, cle) => {
   const l = page.locator(`[data-testid="annotation-${cle}"] strong`);
   return (await l.count()) ? await l.innerText() : null;
@@ -68,7 +88,26 @@ try {
 
   // ===== Parcours A : la question posée, tous les outils =====
   await page.goto(RACINE);
+  await pause(100);
+  const r20 = await premier(page);
+  await etat(page, 'etape1-prologue');
+  // T23 : bandeau visible et sans chevauchement, question lue d'un seul tenant, fiche de l'étape 2 absente
+  const t23 = async () => page.evaluate((mention) => {
+    const b = document.querySelector('.bandeau').getBoundingClientRect();
+    const h = document.querySelector('.fondu-entrant h1').getBoundingClientRect();
+    const f = document.querySelector('.feuille').getBoundingClientRect();
+    return document.querySelector('.bandeau').innerText.includes(mention) && b.height > 0 && b.bottom <= h.top && b.bottom <= f.top;
+  }, MENTION);
+  const arbre1 = await page.locator('body').ariaSnapshot();
+  const t23a = await t23() && arbre1.includes(`heading "${QUESTION}"`) && !arbre1.includes('Informations de la plainte');
+  await bouton(page, LIRE).first().click();
+  await pause(150);
+  const r20b = await premier(page);
+  verifie('T20 Mouvement réduit : prologue complet dès l’ouverture, plainte sans animation', r20.prologueComplet && !r20.passer && !r20.plainte
+    && r20b.citationComplete && r20b.commencer > 0.99, JSON.stringify([r20, r20b]));
   await etat(page, 'etape1');
+  const arbre2 = await page.locator('body').ariaSnapshot();
+  verifie('T23 Bandeau visible sans masquer titre ni feuille, question en un seul titre, fiche de l’étape 2 absente', t23a && await t23() && !arbre2.includes('Informations de la plainte'));
   const html0 = await page.content();
   verifie('A3 absente du code de la page avant la question', !html0.includes(A3_EXTRAIT) && !html0.includes('encore là'));
   const js = readdirSync('dist/assets').filter((f) => f.endsWith('.js')).map((f) => readFileSync(`dist/assets/${f}`, 'utf8')).join('');
@@ -176,6 +215,12 @@ try {
   verifie('Volet : un clic hors du volet le ferme', !(await page.getByTestId('volet').count()));
   // T9 : recommencer
   await bouton(page, 'Recommencer la démonstration').click();
+  const r22 = await premier(page);
+  await page.goto(`${RACINE}?etat=final#ecran-0`);
+  const r22b = await premier(page);
+  verifie('T22 Recommencer : prologue complet ; ?etat=final : la plainte', r22.prologueComplet && r22.titre === QUESTION && r22b.plainte && !r22b.titre.includes('Comment'), JSON.stringify([r22, r22b]));
+  await page.goto(RACINE);
+  await bouton(page, LIRE).first().click();
   await page.getByRole('button', { name: 'Commencer l’audition' }).first().click();
   await bouton(page, 'Dans le PV').click();
   await suivant(page); await suivant(page);
@@ -224,7 +269,7 @@ try {
     await pc.goto('about:blank'); await pc.goto(`${RACINE}?etat=final#ecran-${n}`); await pause(400);
     await etat(pc, `capture-etape${n + 1}`);
     await pc.screenshot({ path: `captures/etape-${n + 1}-final.png` });
-    await pc.goto('about:blank'); await pc.goto(`${RACINE}#ecran-${n}`); await pause(2300);
+    await pc.goto('about:blank'); await pc.goto(`${RACINE}#ecran-${n}`); await pause(n === 0 ? 5400 : 2300);
     await pc.screenshot({ path: `captures/etape-${n + 1}-initial.png` });
   }
   await pc.goto('about:blank'); await pc.goto(`${RACINE}?etat=final#ecran-5`); await pause(400);
@@ -247,15 +292,36 @@ try {
   const k = await kc.newPage();
   surveiller(k);
   await k.goto(RACINE);
-  await pause(200);
-  verifie('Ouverture : l’onde d’abord, puis la plainte s’écrit', (await k.locator('.onde-plainte').count()) === 1);
-  await pause(2200);
-  verifie('Ouverture : 2 s au plus', !(await k.locator('.onde-plainte').count()));
+  await pause(600);
+  const r17a = await premier(k);
+  verifie('Prologue : l’onde se dessine pendant que le titre s’écrit', (await k.locator('.onde-prologue').count()) === 1 && r17a.passer && !r17a.prologueComplet);
+  await pause(4700);
+  const r17 = await premier(k);
+  verifie('T17 Après cinq secondes : titre complet, introduction, « Lire la plainte », 1 / 6', r17.prologueComplet && r17.titre === QUESTION && !r17.passer && r17.progression.includes('1 / 6'), JSON.stringify(r17));
   const tab = async () => k.keyboard.press('Tab');
   const focus = () => k.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label') || '');
   const allerA = async (texte, max = 40) => { for (let i = 0; i < max; i++) { await tab(); if ((await focus()) === texte) return true; } return false; };
+  verifie('Clavier : « Lire la plainte de Camille Moreau »', await allerA(LIRE));
+  await k.keyboard.press('Enter');
+  // T21 : la feuille ne bouge pas et ne clignote pas, la citation paraît avant « Commencer l’audition »
+  const releves = [];
+  const debut = Date.now();
+  while (Date.now() - debut < 2600) { releves.push(await premier(k)); await pause(60); }
+  const f0 = releves[0].feuille;
+  const fixe = releves.every((r) => r.feuille && r.feuille.x === f0.x && r.feuille.y === f0.y && r.feuille.o > 0.99);
+  const iCitation = releves.findIndex((r) => r.citationComplete);
+  const iBouton = releves.findIndex((r) => r.commencer > 0.05);
+  verifie('T21 Feuille fixe sans clignotement, citation entière avant « Commencer l’audition », 2,5 s au plus', fixe && iCitation >= 0 && iBouton >= iCitation && releves.at(-1).commencer > 0.99,
+    `citation ${iCitation}, bouton ${iBouton}, fixe ${fixe}, ${releves.length} relevés, dernier ${JSON.stringify(releves.at(-1))}`);
   verifie('Clavier : « Commencer l’audition »', await allerA('Commencer l’audition'));
   await k.keyboard.press('Enter');
+  // T19 : revenir au premier écran montre directement la plainte
+  await pause(300);
+  await k.keyboard.press('ArrowLeft');
+  await pause(300);
+  const r19 = await premier(k);
+  verifie('T19 Retour au premier écran : la plainte, directement', r19.hash === '#ecran-0' && r19.plainte && r19.citationComplete && r19.commencer > 0.99 && !r19.titre.includes('Comment'), JSON.stringify(r19));
+  await k.keyboard.press('ArrowRight');
   verifie('Clavier : « Dans le PV »', await allerA('Dans le PV'));
   await k.keyboard.press('Enter');
   await k.keyboard.press('ArrowRight');
@@ -288,11 +354,43 @@ try {
   verifie('Polices embarquées chargées', polices.every(Boolean), JSON.stringify(polices));
   await kc.close();
 
+  // ===== T18 : interrompre l'animation par un clic, une touche, puis le lien =====
+  const essais = [];
+  for (const geste of ['clic', 'touche', 'lien']) {
+    const ic = await nav.newContext({ viewport: { width: 1366, height: 768 } });
+    const ip = await ic.newPage();
+    surveiller(ip);
+    await ip.goto(RACINE);
+    await pause(900);
+    if (geste === 'clic') await ip.mouse.click(683, 22);
+    else if (geste === 'touche') await ip.keyboard.press('a');
+    else {
+      // Le geste agit dès l'appui : le lien disparaît aussitôt, d'où un clic aux coordonnées du lien.
+      const r = await ip.getByRole('button', { name: 'Passer l’animation' }).boundingBox();
+      await ip.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    }
+    await pause(250);
+    const r = await premier(ip);
+    await pause(1200);
+    const r2 = await premier(ip);
+    essais.push({ geste, ok: r.prologueComplet && !r.passer && !r.plainte && !r2.plainte && r2.hash === '' && r2.titre === QUESTION });
+    if (geste === 'lien') {
+      // La commande d'avancement ouvre la plainte, comme le bouton principal.
+      await ip.locator('.navigation .suivant').click();
+      await pause(2600);
+      essais.push({ geste: 'commande d’avancement', ok: (await premier(ip)).plainte && (await ip.locator('.navigation .suivant').innerText()) === 'Commencer l’audition' });
+    }
+    await ic.close();
+  }
+  verifie('T18 Clic, touche ou lien : prologue complet, la plainte ne s’ouvre qu’à la demande', essais.every((e) => e.ok), JSON.stringify(essais));
+
   // ===== T10 : mobile =====
   const mc = await nav.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', hasTouch: true, isMobile: true });
   const m = await mc.newPage();
   surveiller(m);
   await m.goto(RACINE);
+  await m.getByRole('button', { name: LIRE }).first().tap();
+  await m.screenshot({ path: 'captures/mobile-plainte.png', fullPage: true });
   await m.getByRole('button', { name: 'Commencer l’audition' }).first().tap();
   await bouton(m, 'Dans le PV').tap();
   await m.locator('.navigation .suivant').tap();
@@ -322,7 +420,7 @@ try {
 
   // ===== T16 : volume de texte d'une visite complète, pour estimer la durée de lecture =====
   const mots = (t) => t.split(/\s+/).filter(Boolean).length;
-  const parcoursA = textesVus.filter((t) => /^(etape[1-6])/.test(t.nom)).slice(0, 18);
+  const parcoursA = textesVus.filter((t) => /^(etape[1-6])/.test(t.nom)).slice(0, 19);
   const vus = new Set();
   let total = 0;
   for (const t of parcoursA) for (const ligne of t.texte.split('\n')) { if (!vus.has(ligne)) { vus.add(ligne); total += mots(ligne); } }
@@ -345,7 +443,8 @@ try {
     await v.goto('about:blank');
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: 1366, maxHeight: 768 });
     const clic = async (nom, attente) => { await bouton(v, nom).first().click(); await pause(attente); };
-    await v.goto(RACINE); await pause(3200);
+    await v.goto(RACINE); await pause(5600);
+    await clic(LIRE, 3000);
     await clic('Commencer l’audition', 1800);
     await clic('Dans le PV', 2200);
     await v.locator('.navigation .suivant').click(); await pause(1500);

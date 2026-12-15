@@ -1,247 +1,207 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { RUBRIQUE_LABELS, type PointId, type Rubrique, type SourceRef } from './data/fixtures';
-import { Simulateur } from './host/simulator';
-import type { Repere } from './host/draft';
-import { Exercice } from './exercise/exercice';
-import { Acte, type ActeHandle } from './components/Acte';
-import { Separateur } from './components/Separateur';
-import { PiecesDossier } from './components/Pieces';
-import { PanneauAnimation } from './components/Animation';
-import { VueRelecture } from './components/Relecture';
-import { Consigne } from './components/Consigne';
-import { VoletSources, type EtatPoint, type InfoInsertion } from './panel/VoletSources';
-import { useMediaQuery } from './util/hooks';
-import { nouvelId } from './util/id';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { ACCUEIL, CLOTURE, ENSEIGNEMENTS, MENTION_PIED, NB_ECRANS, TITRE_SITE } from './contenu';
+import { etatsFinaux, etatsInitiaux, sceneFaite, type Etat2, type Etats } from './etats';
+import { GabaritEnseignement } from './Gabarit';
+import { Bascule1, Scene1 } from './scenes/Scene1';
+import { Scene2 } from './scenes/Scene2';
+import { Scene3 } from './scenes/Scene3';
+import { Scene4 } from './scenes/Scene4';
 
-interface Props {
-  simulateur?: Simulateur;
-  exercice?: Exercice;
-}
-interface Panneau {
-  cle: string;
-  depart?: { point: PointId; refs: SourceRef[]; retouche: boolean };
-}
-interface Annulable {
-  operationId: string;
-  point: PointId;
-  avant: EtatPoint;
-}
-const pointsInitiaux = (): Record<PointId, EtatPoint> => ({ heure: 'en_attente', montants: 'en_attente' });
+const lireEcran = (): number => {
+  const m = /^#ecran-(\d+)$/.exec(window.location.hash);
+  const n = m ? Number(m[1]) : 0;
+  return n >= 0 && n < NB_ECRANS ? n : 0;
+};
+const modeFinal = (): boolean => new URLSearchParams(window.location.search).get('etat') === 'final';
 
-export default function App(props: Props) {
-  const [sim] = useState(() => props.simulateur ?? new Simulateur());
-  const [exercice] = useState(() => props.exercice ?? new Exercice());
-  const etat = useSyncExternalStore(sim.subscribe, sim.getSnapshot);
-  const mesure = useSyncExternalStore(exercice.subscribe, exercice.getSnapshot);
-
-  useEffect(() => {
-    sim.setJournal((e) => exercice.enregistrer(e));
-    return () => sim.setJournal(null);
-  }, [sim, exercice]);
-
-  const etroit = useMediaQuery('(max-width: 1023px)');
-  const [panneau, setPanneau] = useState<Panneau | null>(null);
-  const [vue, setVue] = useState<'acte' | 'sources'>('acte');
-  const [split, setSplit] = useState(60);
-  const [animation, setAnimation] = useState(false);
-  const [relecture, setRelecture] = useState(false);
-  const [statut, setStatut] = useState('');
-  const [annulable, setAnnulable] = useState<Annulable | null>(null);
-  const [travail, setTravail] = useState({ session: etat.session, points: pointsInitiaux() });
-  const points = travail.session === etat.session ? travail.points : pointsInitiaux();
-
-  const acteRef = useRef<ActeHandle>(null);
-  const zoneRef = useRef<HTMLDivElement>(null);
-  const restaure = useRef({ rubrique: 'circonstances' as Rubrique, start: 0, end: 0, scrollTop: 0 });
-  const port = useMemo(() => sim.getPort(), [sim, etat.session]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const setPoint = useCallback(
-    (id: PointId, e: EtatPoint) =>
-      setTravail((t) => ({ session: etat.session, points: { ...(t.session === etat.session ? t.points : pointsInitiaux()), [id]: e } })),
-    [etat.session],
+function Accueil({ titreRef, commencer }: { titreRef: RefObject<HTMLHeadingElement>; commencer(): void }) {
+  return (
+    <section className="ecran accueil" id="ecran-0" aria-labelledby="titre-0">
+      <div className="accueil-texte">
+        <p className="surtitre">{ACCUEIL.surtitre}</p>
+        <h1 id="titre-0" tabIndex={-1} ref={titreRef} className="titre-accueil">{ACCUEIL.titre}</h1>
+        <p className="sous-titre">{ACCUEIL.sousTitre}</p>
+        <p className="texte-courant">{ACCUEIL.texte}</p>
+        <button type="button" className="action action-attendue grand" onClick={commencer}>{ACCUEIL.bouton}</button>
+      </div>
+      <figure className="chiffre">
+        <p className="chiffre-etiquette">MIrAI Compte Rendu</p>
+        <p className="chiffre-valeurs" aria-hidden="true">
+          <span className="chiffre-avant">{ACCUEIL.chiffreAvant}</span>
+          <span className="chiffre-fleche">→</span>
+          <span className="chiffre-apres">{ACCUEIL.chiffreApres}</span>
+        </p>
+        <figcaption>{ACCUEIL.chiffreTexte}</figcaption>
+      </figure>
+    </section>
   );
+}
 
-  // Changement de session (autre dossier, réinitialisation) : tout l'état de travail disparaît.
-  useEffect(() => {
-    setPanneau(null);
-    setVue('acte');
-    setAnnulable(null);
-    setStatut('');
-  }, [etat.session]);
+function Cloture({ titreRef, revoir }: { titreRef: RefObject<HTMLHeadingElement>; revoir(): void }) {
+  return (
+    <section className="ecran grille cloture" id="ecran-5" aria-labelledby="titre-5">
+      <div>
+        <p className="surtitre">Récapitulatif</p>
+        <h1 id="titre-5" tabIndex={-1} ref={titreRef}>{CLOTURE.titre}</h1>
+        <ol className="recap">
+          {ENSEIGNEMENTS.map((e) => (
+            <li key={e.n}><span className="recap-n">{e.n}</span>{e.titre}</li>
+          ))}
+        </ol>
+        <button type="button" className="action grand" onClick={revoir}>{CLOTURE.bouton}</button>
+      </div>
+      <div className="engagements">
+        <h2>{CLOTURE.blocTitre}</h2>
+        <ol>
+          {CLOTURE.engagements.map((t, i) => (
+            <li key={t}><span className="recap-n">{i + 1}</span>{t}</li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
 
-  const figé = mesure.etat === 'termine' || mesure.etat === 'abandonne';
-  const aide = etat.aide;
+export default function App() {
+  const [final] = useState(modeFinal);
+  const [ecran, setEcran] = useState(lireEcran);
+  const [etats, setEtats] = useState<Etats>(() => (final ? etatsFinaux() : etatsInitiaux()));
+  const [annonce, setAnnonce] = useState('');
+  const titreRef = useRef<HTMLHeadingElement>(null);
+  const premierRendu = useRef(true);
 
-  const ouvrir = (depart?: Panneau['depart']) => {
-    if (figé) return;
-    restaure.current = { ...sim.selection, scrollTop: acteRef.current?.scrollTop() ?? 0 };
-    setStatut('');
-    setPanneau({ cle: nouvelId('volet'), depart });
-    setVue('sources');
-  };
-  const fermer = useCallback(() => {
-    setPanneau(null);
-    setVue('acte');
-    const r = restaure.current;
-    setTimeout(() => acteRef.current?.focusRubrique(r.rubrique, r.start, r.end, r.scrollTop), 0);
+  const annoncer = useCallback((m: string) => {
+    setAnnonce('');
+    window.setTimeout(() => setAnnonce(m), 30);
+  }, []);
+
+  const aller = useCallback((n: number) => {
+    const c = Math.max(0, Math.min(NB_ECRANS - 1, n));
+    const ancre = `#ecran-${c}`;
+    if (window.location.hash !== ancre) window.history.pushState(null, '', ancre);
+    setEcran(c);
   }, []);
 
   useEffect(() => {
-    if (!panneau) return;
-    const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) fermer();
+    const f = () => setEcran(lireEcran());
+    window.addEventListener('hashchange', f);
+    window.addEventListener('popstate', f);
+    return () => {
+      window.removeEventListener('hashchange', f);
+      window.removeEventListener('popstate', f);
+    };
+  }, []);
+
+  // Changement d'écran : le focus va au titre, que le lecteur d'écran annonce.
+  useEffect(() => {
+    document.title = `${ecran + 1} / ${NB_ECRANS} · ${TITRE_SITE}`;
+    if (premierRendu.current) {
+      premierRendu.current = false;
+      return;
+    }
+    titreRef.current?.focus({ preventScroll: true });
+  }, [ecran]);
+
+  useEffect(() => {
+    const h = (ev: KeyboardEvent) => {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      const cible = ev.target as HTMLElement | null;
+      if (cible?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        aller(ecran + 1);
+      } else if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        aller(ecran - 1);
+      }
     };
     document.addEventListener('keydown', h);
     return () => document.removeEventListener('keydown', h);
-  }, [panneau, fermer]);
+  }, [ecran, aller]);
 
-  const apresInsertion = (i: InfoInsertion) => {
-    setAnnulable({ operationId: i.operationId, point: i.point, avant: points[i.point] });
-    setPoint(i.point, 'insere');
-    setStatut(`Passage inséré dans ${RUBRIQUE_LABELS[i.rubrique]}.`);
-    setPanneau(null);
-    setVue('acte');
-    sim.setSelection({ rubrique: i.rubrique, start: i.curseur, end: i.curseur });
-    setTimeout(() => acteRef.current?.focusRubrique(i.rubrique, i.curseur, i.curseur), 0);
-  };
+  const maj2 = useCallback((f: (e: Etat2) => Etat2) => setEtats((p) => ({ ...p, s2: f(p.s2) })), []);
+  const fait = sceneFaite(etats, ecran);
+  const suivantEnAvant = ecran >= 1 && ecran <= 4 && fait;
 
-  const peutAnnuler = !!annulable && etat.brouillon.dernier?.operationId === annulable.operationId;
-  const annuler = async () => {
-    if (!annulable) return;
-    try {
-      const r = await port.annuler(annulable.operationId);
-      if (r.statut === 'ok') {
-        setPoint(annulable.point, annulable.avant);
-        setStatut('Insertion annulée. Le passage initial est restauré.');
-        setAnnulable(null);
-        setTimeout(() => acteRef.current?.focusRubrique(r.rubrique, r.plage.start, r.plage.end), 0);
-      } else {
-        setStatut('Annulation impossible : le texte a changé depuis l’insertion.');
-        setAnnulable(null);
-      }
-    } catch {
-      /* session périmée : rien à annuler */
+  const rendre = () => {
+    switch (ecran) {
+      case 0:
+        return <Accueil titreRef={titreRef} commencer={() => aller(1)} />;
+      case 1:
+        return (
+          <GabaritEnseignement
+            e={ENSEIGNEMENTS[0]}
+            titreRef={titreRef}
+            fait={fait}
+            controle={<Bascule1 etat={etats.s1} maj={(s1) => setEtats((p) => ({ ...p, s1 }))} annoncer={annoncer} />}
+          >
+            <Scene1 etat={etats.s1} />
+          </GabaritEnseignement>
+        );
+      case 2:
+        return (
+          <GabaritEnseignement e={ENSEIGNEMENTS[1]} titreRef={titreRef} fait={fait}>
+            <Scene2 etat={etats.s2} maj={maj2} annoncer={annoncer} />
+          </GabaritEnseignement>
+        );
+      case 3:
+        return (
+          <GabaritEnseignement e={ENSEIGNEMENTS[2]} titreRef={titreRef} fait={fait}>
+            <Scene3 etat={etats.s3} maj={(s3) => setEtats((p) => ({ ...p, s3 }))} annoncer={annoncer} />
+          </GabaritEnseignement>
+        );
+      case 4:
+        return (
+          <GabaritEnseignement e={ENSEIGNEMENTS[3]} titreRef={titreRef} fait={fait}>
+            <Scene4 etat={etats.s4} maj={(s4) => setEtats((p) => ({ ...p, s4 }))} annoncer={annoncer} />
+          </GabaritEnseignement>
+        );
+      default:
+        return (
+          <Cloture
+            titreRef={titreRef}
+            revoir={() => {
+              setEtats(etatsInitiaux());
+              aller(0);
+            }}
+          />
+        );
     }
   };
 
-  const ouvertureEffective = () => exercice.lancer(etat.dossierId, etat.aide);
-  const terminer = () => {
-    exercice.terminer();
-    setPanneau(null);
-    setVue('acte');
-    setStatut('Exercice terminé.');
-  };
-
-  const ouvert = !!panneau && !figé;
-  const sansAide = aide === 'sans_aide';
-
   return (
-    <div className="app">
-      <header className="entete">
-        <span className="ref" data-testid="reference">{etat.dossierId}</span>
-        <span className="badge etat-brouillon">Brouillon</span>
-        <span className="badge badge-sim">Simulation · Données fictives</span>
-        <span className="espace" />
-        {mesure.etat === 'en_cours' && (
-          <button type="button" className="secondaire" onClick={terminer}>Terminer l’exercice</button>
-        )}
+    <div className="page">
+      <header className="bandeau">
+        <span className="bandeau-sim">Simulation · Données fictives</span>
+        <span className="bandeau-titre">{TITRE_SITE}</span>
+      </header>
+      <main className="contenu" key={ecran}>{rendre()}</main>
+      <footer className="pied">
+        <button type="button" className="nav nav-prec" onClick={() => aller(ecran - 1)} disabled={ecran === 0}>
+          <span aria-hidden="true">←</span> Précédent
+        </button>
+        <div className="progression">
+          <p className="progression-texte" data-testid="progression">
+            <span aria-hidden="true">{ecran + 1} / {NB_ECRANS}</span>
+            <span className="sr-only">Écran {ecran + 1} sur {NB_ECRANS}</span>
+          </p>
+          <div className="segments" aria-hidden="true">
+            {Array.from({ length: NB_ECRANS }, (_, i) => (
+              <span key={i} className={`segment${i < ecran ? ' passe' : ''}${i === ecran ? ' courant' : ''}`} />
+            ))}
+          </div>
+          <p className="mention-pied">{MENTION_PIED}</p>
+        </div>
         <button
           type="button"
-          className="discret-btn"
-          aria-expanded={animation}
-          aria-controls="panneau-animation"
-          onClick={() => setAnimation((a) => !a)}
+          className={`nav nav-suiv${suivantEnAvant ? ' action action-attendue' : ''}`}
+          onClick={() => aller(ecran + 1)}
+          disabled={ecran === NB_ECRANS - 1}
         >
-          Animation
+          Suivant <span aria-hidden="true">→</span>
         </button>
-      </header>
-
-      {mesure.etat === 'preparation' ? (
-        <main className="principal-zone">
-          <Consigne onOuvrir={ouvertureEffective} />
-        </main>
-      ) : (
-        <main className="principal-zone">
-          <div className="barre">
-            {sansAide ? (
-              <button type="button" className="principal" aria-expanded={ouvert} onClick={() => (ouvert ? fermer() : ouvrir())} disabled={figé}>
-                Pièces du dossier
-              </button>
-            ) : (
-              <button type="button" className="principal" aria-expanded={ouvert} onClick={() => ouvrir()} disabled={figé}>
-                Vérifier avec les sources
-              </button>
-            )}
-            {peutAnnuler && (
-              <button type="button" className="secondaire" onClick={annuler}>Annuler l’insertion</button>
-            )}
-            <p className="statut" role="status">{statut}</p>
-            {etroit && ouvert && (
-              <div className="bascule" role="group" aria-label="Affichage">
-                <button type="button" aria-pressed={vue === 'acte'} onClick={() => (fermerVueActe(), setVue('acte'))}>Acte</button>
-                <button type="button" aria-pressed={vue === 'sources'} onClick={() => setVue('sources')}>Sources</button>
-              </div>
-            )}
-          </div>
-          <div
-            className={`zone${ouvert ? ' ouverte' : ''}${etroit ? ' etroite' : ''}`}
-            ref={zoneRef}
-            style={ouvert && !etroit ? { gridTemplateColumns: `${split}% 8px minmax(0, 1fr)` } : undefined}
-          >
-            <div className="pane pane-acte" hidden={etroit && ouvert && vue !== 'acte'}>
-              <Acte
-                ref={acteRef}
-                etat={etat}
-                afficherReperes={!sansAide}
-                lectureSeule={figé}
-                focusCle={`${etat.session}:${mesure.etat === 'en_cours' ? 'x' : mesure.etat}`}
-                onSelection={(rubrique, start, end) => sim.setSelection({ rubrique, start, end })}
-                onEdition={(r, t) => sim.editer(r, t)}
-                onRepere={(m: Repere) => ouvrir({ point: m.point, refs: m.refs, retouche: m.retouche })}
-              />
-            </div>
-            {ouvert && !etroit && <Separateur valeur={split} onChange={setSplit} conteneur={zoneRef} />}
-            {ouvert && (
-              <div className="pane pane-sources" hidden={etroit && vue !== 'sources'}>
-                {sansAide ? (
-                  <PiecesDossier key={panneau!.cle} port={port} onConsultation={() => exercice.enregistrer('consultation')} onFermer={fermer} />
-                ) : (
-                  <VoletSources
-                    key={panneau!.cle}
-                    port={port}
-                    aide={aide}
-                    points={points}
-                    onPoint={setPoint}
-                    depart={panneau!.depart}
-                    onFermer={fermer}
-                    onInsere={apresInsertion}
-                    onConsultation={() => exercice.enregistrer('consultation')}
-                  />
-                )}
-              </div>
-            )}
-          </div>
-        </main>
-      )}
-
-      {animation && (
-        <div id="panneau-animation">
-          <PanneauAnimation
-            sim={sim}
-            etat={etat}
-            exercice={exercice}
-            mesure={mesure}
-            onFermer={() => setAnimation(false)}
-            onRelecture={() => setRelecture(true)}
-          />
-        </div>
-      )}
-      {relecture && <VueRelecture sim={sim} etat={etat} onFermer={() => setRelecture(false)} />}
+      </footer>
+      <div className="sr-only" aria-live="polite" aria-atomic="true" data-testid="annonce">{annonce}</div>
     </div>
   );
-
-  function fermerVueActe() {
-    const r = restaure.current;
-    setTimeout(() => acteRef.current?.focusRubrique(r.rubrique, r.start, r.end, r.scrollTop), 0);
-  }
 }

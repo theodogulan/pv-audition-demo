@@ -1,7 +1,7 @@
 {
-  "name": "pv-audition-demo",
+  "name": "du-compte-rendu-au-proces-verbal",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "node e2e/parcours.mjs"
+    "test:e2e": "node e2e/visite.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

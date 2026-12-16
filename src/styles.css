@@ -498,3 +498,9 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
   .navigation { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
   .action { white-space: normal; }
 }
+/* Volet des bénéfices : trois paragraphes aérés, deux expressions discrètement en valeur */
+.volet-benefices p { font-size: 16px; line-height: 1.65; }
+.volet-benefices p + p { margin-top: 1.1em; }
+.volet-benefices strong { font-weight: 600; background: linear-gradient(transparent 62%, var(--accent-pale) 62%); }
+.lien-volet { display: inline-block; margin-top: 2px; }
+.contributions .exemple { position: static; display: block; }

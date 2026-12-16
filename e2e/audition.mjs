@@ -93,7 +93,7 @@ try {
   await etat(page, '6-relire-sources');
   verifie('Bilan : « Relire les sources » montre les trois extraits sans réécrire le passage',
     (await page.locator('[data-testid="colonne"] [data-source]').count()) === 3 && (await page.getByTestId('passage-insere').innerText()).replace(/ /g, ' ') === insere);
-  await bouton(page, 'Comment évaluer le temps gagné ?').click(); await pause(300);
+  await bouton(page, 'Quels bénéfices pour le policier et la victime ?').click(); await pause(300);
   await etat(page, 'volet-mesure');
   await page.keyboard.press('Escape');
 

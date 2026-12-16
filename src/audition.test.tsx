@@ -159,6 +159,18 @@ describe('le parcours', () => {
     await waitFor(() => expect(document.activeElement).toBe(lien));
   });
 
+  it('bilan : le volet des bénéfices remplace le protocole de mesure', async () => {
+    const user = monter('/?etat=final#ecran-5');
+    await user.click(btn('Quels bénéfices pour le policier et la victime ?'));
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Plus de temps pour écouter et accompagner la victime');
+    const v = screen.getByTestId('benefices');
+    expect(v.querySelectorAll('p')).toHaveLength(3);
+    expect([...v.querySelectorAll('strong')].map((e) => e.textContent)).toEqual(['davantage de temps à l’échange avec la victime', 'améliorer la qualité de l’accueil des citoyens']);
+    expect(screen.getByTestId('volet').textContent).not.toContain('Chronométrer');
+    await user.click(btn('Fermer'));
+    expect(screen.queryByTestId('volet')).toBeNull();
+  });
+
   it('le mode capture montre un parcours type signalé', () => {
     monter('/?etat=final#ecran-5');
     expect(screen.getByText(ECRAN5.exemple)).toBeTruthy();

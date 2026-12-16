@@ -26,7 +26,7 @@ export const A2 = 'Je suis sortie du travail à 19 h, le vélo n’était plus l
 // ---- Cadre commun ----
 export const NAV = { nom: 'Parcourir la démonstration', retour: 'Retour', retourAccessible: 'Revenir à l’étape précédente' };
 export const ETAPES_NOMS = ['La plainte', 'L’audition', 'Le point à préciser', 'La réponse', 'La rédaction', 'Le bilan'];
-export const LIENS = { mcr: 'Le lien avec MIrAI Compte Rendu', fonctionnement: 'Comprendre le fonctionnement', mesure: 'Comment évaluer le temps gagné ?' };
+export const LIENS = { mcr: 'Le lien avec MIrAI Compte Rendu', fonctionnement: 'Comprendre le fonctionnement', mesure: 'Quels bénéfices pour le policier et la victime ?' };
 
 // ---- La feuille du PV ----
 export const FEUILLE = {
@@ -150,7 +150,12 @@ export const FONCTIONNEMENT = {
   texteManuel: 'L’enquêteur consulte la plainte dans un autre outil et recopie l’identité de la victime, la date et le lieu dans le procès-verbal.',
   texteAuto: 'Le logiciel reprend ces trois informations directement depuis la plainte. L’enquêteur les vérifie avant de poursuivre la rédaction.',
 };
+/** Volet des bénéfices ; les segments mis en valeur sont marqués. */
 export const MESURE_TEMPS = {
-  titre: 'Comment évaluer le temps gagné ?',
-  texte: 'Comparer deux dossiers similaires, avec et sans aide. Chronométrer la rédaction jusqu’à la fin des corrections. Faire relire les deux textes par une personne qui ignore la méthode utilisée.',
+  titre: 'Plus de temps pour écouter et accompagner la victime',
+  paragraphes: [
+    [{ t: 'En facilitant la rédaction du procès-verbal, l’assistant permet au policier de consacrer ' }, { t: 'davantage de temps à l’échange avec la victime', fort: true }, { t: '.' }],
+    [{ t: 'Il peut ainsi être plus attentif à son récit, approfondir certains éléments, répondre à ses questions, la rassurer et lui expliquer les prochaines étapes de la procédure.' }],
+    [{ t: 'L’enjeu est à la fois de réduire le temps consacré aux tâches administratives et d’' }, { t: 'améliorer la qualité de l’accueil des citoyens', fort: true }, { t: '.' }],
+  ] as { t: string; fort?: boolean }[][],
 };

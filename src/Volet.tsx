@@ -1,6 +1,6 @@
-// Un seul volet latéral pour les trois usages : MCR, fonctionnement, mesure du temps gagné.
+// Un seul volet latéral pour les trois usages : MCR, fonctionnement, bénéfices pour le policier et la victime.
 // Il s'ouvre par-dessus la colonne gauche, ne masque jamais la feuille, retient le focus puis le rend.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FONCTIONNEMENT, MCR, MESURE_TEMPS, PLAINTE, VOLET } from './donnees';
 import { Bouton } from './primitives';
 
@@ -81,7 +81,13 @@ export function Volet({ contenu, fermer }: Props) {
     );
   } else {
     titre = MESURE_TEMPS.titre;
-    corps = <p className="volet-intro">{MESURE_TEMPS.texte}</p>;
+    corps = (
+      <div className="volet-benefices" data-testid="benefices">
+        {MESURE_TEMPS.paragraphes.map((p, i) => (
+          <p key={i}>{p.map((seg, j) => (seg.fort ? <strong key={j}>{seg.t}</strong> : <Fragment key={j}>{seg.t}</Fragment>))}</p>
+        ))}
+      </div>
+    );
   }
 
   return (

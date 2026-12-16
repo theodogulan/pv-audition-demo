@@ -141,6 +141,8 @@ describe('le parcours', () => {
     const user = monter('/');
     for (const a of ACTIONS) await user.click(btn(a));
     await user.click(btn(ECRAN5.recommencer));
+    await new Promise((r) => setTimeout(r, 120));
+    expect(screen.getByTestId('annonce').textContent).toBe('');
     expect(window.location.hash).toBe('#ecran-0');
     aller(5);
     expect(window.location.hash).toBe('#ecran-0');

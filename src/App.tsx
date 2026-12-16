@@ -78,9 +78,11 @@ export default function App() {
   ecranRef.current = ecran;
 
   const maj = useCallback((f: (s: Session) => Session) => setSession((x) => { const n = f(x); sessionRef.current = n; return n; }), []);
+  const minuterieAnnonce = useRef(0);
   const annoncer = useCallback((m: string) => {
+    clearTimeout(minuterieAnnonce.current);
     setAnnonce('');
-    window.setTimeout(() => setAnnonce(m), 40);
+    if (m) minuterieAnnonce.current = window.setTimeout(() => setAnnonce(m), 40);
   }, []);
 
   const borne = (n: number) => (final ? n : Math.min(n, atteignable(sessionRef.current)));
@@ -146,6 +148,8 @@ export default function App() {
   const ajouter = () => faire(inserer, 5, ECRAN5.annonce);
   const revenirPassage = () => faire((x) => ({ ...x, sourcesVues: true, relireSources: false, texte: x.insere ?? x.texte }), 4);
   const recommencer = () => {
+    // Plus rien de la session précédente, pas même la dernière annonce vocale.
+    annoncer('');
     const n = sessionInitiale();
     sessionRef.current = n;
     setSession(n);

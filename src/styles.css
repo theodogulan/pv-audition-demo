@@ -419,7 +419,7 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 /* À l’ouverture, le titre est là d’emblée : seuls le texte et le bouton apparaissent en fondu. */
 .colonne-propos .fondu-entrant:has(> .prologue:not(.direct)) { animation: none; }
 /* Le cas pratique, distinct du paragraphe consacré à MIrAI Compte Rendu */
-.cas-pratique { margin: 0 0 clamp(16px, 3vh, 26px); padding: clamp(12px, 2.2vh, 18px) 20px; background: var(--feuille); border: 1px solid var(--filet); border-left: 3px solid var(--encre); border-radius: 4px; font-size: var(--t-legende); line-height: 1.55; }
+.cas-pratique { margin: 0 0 clamp(16px, 3vh, 26px); padding: clamp(12px, 2.2vh, 18px) 20px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 4px; font-size: var(--t-legende); line-height: 1.55; }
 .cas-pratique p + p { margin-top: 0.55em; }
 .cas-pratique strong { font-weight: 650; }
 .prologue .recit { margin-bottom: clamp(12px, 2.4vh, 22px); }

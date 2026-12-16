@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, Fragment } from 'react';
 import {
-  BANDEAU, ENSEIGNEMENT_LIBELLE, ETAPE1, ETAPE2, ETAPE3, ETAPE4, ETAPE5, ETAPE6, LIENS, NAV, NB_ETAPES, P1, PROLOGUE, TITRE_SITE,
+  ENSEIGNEMENT_LIBELLE, ETAPE1, ETAPE2, ETAPE3, ETAPE4, ETAPE5, ETAPE6, LIENS, NAV, NB_ETAPES, P1, PROLOGUE, TITRE_SITE,
   documentDe, type SourceId,
 } from './donnees';
 import { animer, modeFinal, mouvementReduit } from './mouvement';
@@ -370,7 +370,6 @@ export default function App() {
   return (
     <div className={`page ecran-${ecran}${final ? ' sans-mouvement' : ''}${reduit ? ' mouvement-reduit' : ''}`}>
       <header className="bandeau">
-        <span className="bandeau-mention">{BANDEAU}</span>
         <nav className="liens-bandeau" aria-label="Explications">
           {lienMcr}
           <button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'fonctionnement' }, e)}>{LIENS.fonctionnement}</button>

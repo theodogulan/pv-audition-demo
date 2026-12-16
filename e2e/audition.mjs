@@ -57,7 +57,6 @@ const bouton = (page, nom) => page.getByRole('button', { name: nom, exact: true 
 const nbPassages = (page) => page.locator('[data-testid="passage"]').count();
 const LIRE = 'Découvrir le prototype';
 const QUESTION = 'De l’audition au procès-verbal';
-const MENTION = 'Ce site n’est pas un service de l’État.';
 /** État du premier écran, lu dans la page. */
 const premier = (page) => page.evaluate(() => {
   const op = (el) => (el ? Number(getComputedStyle(el).opacity) : 0);
@@ -94,12 +93,12 @@ try {
   const r20 = await premier(page);
   await etat(page, 'etape1-prologue');
   // T23 : bandeau visible et sans chevauchement, question lue d'un seul tenant, fiche de l'étape 2 absente
-  const t23 = async () => page.evaluate((mention) => {
+  const t23 = async () => page.evaluate(() => {
     const b = document.querySelector('.bandeau').getBoundingClientRect();
     const h = document.querySelector('.fondu-entrant h1').getBoundingClientRect();
     const f = document.querySelector('.feuille').getBoundingClientRect();
-    return document.querySelector('.bandeau').innerText.includes(mention) && b.height > 0 && b.bottom <= h.top && b.bottom <= f.top;
-  }, MENTION);
+    return !document.querySelector('.bandeau').innerText.includes('service de l’État') && b.height > 0 && b.bottom <= h.top && b.bottom <= f.top;
+  });
   const arbre1 = await page.locator('body').ariaSnapshot();
   const t23a = await t23() && arbre1.includes(`heading "${QUESTION}"`) && !arbre1.includes('Informations de la plainte');
   await bouton(page, LIRE).first().click();
@@ -109,7 +108,7 @@ try {
     && r20b.citationComplete && r20b.commencer > 0.99, JSON.stringify([r20, r20b]));
   await etat(page, 'etape1');
   const arbre2 = await page.locator('body').ariaSnapshot();
-  verifie('T23 Bandeau visible sans masquer titre ni feuille, question en un seul titre, fiche de l’étape 2 absente', t23a && await t23() && !arbre2.includes('Informations de la plainte'));
+  verifie('T23 Bandeau sans mention, sans masquer titre ni feuille, question en un seul titre, fiche de l’étape 2 absente', t23a && await t23() && !arbre2.includes('Informations de la plainte'));
   const html0 = await page.content();
   verifie('A3 absente du code de la page avant la question', !html0.includes(A3_EXTRAIT) && !html0.includes('encore là'));
   const js = readdirSync('dist/assets').filter((f) => f.endsWith('.js')).map((f) => readFileSync(`dist/assets/${f}`, 'utf8')).join('');

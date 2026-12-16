@@ -79,18 +79,15 @@ describe('le parcours, selon la grille de recette', () => {
     expect(window.location.hash).toBe('#ecran-1');
   });
 
-  it('T23 : bandeau permanent, fiche de l’étape 2 absente des deux états du premier écran', async () => {
+  it('T23 : bandeau sans mention, fiche de l’étape 2 absente des deux états du premier écran', async () => {
     const user = monter();
-    const mention = 'Ce site n’est pas un service de l’État.';
     const fiche = () => document.body.textContent?.includes('Informations de la plainte');
-    expect(document.querySelector('.bandeau')?.textContent).toContain(mention);
+    expect(document.querySelector('.bandeau')?.textContent).not.toContain('service de l’État');
     expect(fiche()).toBe(false);
     await user.click(screen.getAllByRole('button', { name: 'Découvrir le prototype' })[0]);
-    expect(document.querySelector('.bandeau')?.textContent).toContain(mention);
     expect(fiche()).toBe(false);
     await user.click(screen.getAllByRole('button', { name: 'Commencer l’audition' })[0]);
     expect(fiche()).toBe(true);
-    expect(document.querySelector('.bandeau')?.textContent).toContain(mention);
   });
 
   it('T19 et T22 : un retour au premier écran montre la plainte, recommencer montre le prologue, le mode capture la plainte', async () => {

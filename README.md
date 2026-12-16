@@ -10,7 +10,7 @@ Spécification : `docs/evolution-audition-v2.md`, complétée par `docs/prologue
 
 | Étape | Adresse | Ce que fait le visiteur |
 | --- | --- | --- |
-| 1 | `#ecran-0` | Il lit le prologue (cinq secondes d’animation, interrompues par le premier geste), puis la plainte en ligne. |
+| 1 | `#ecran-0` | Il lit l’ouverture « De l’audition au procès-verbal », puis la plainte en ligne. |
 | 2 | `#ecran-1` | Il retrouve dans le PV trois informations déjà saisies. |
 | 3 | `#ecran-2` | Il demande un premier texte et consulte l’origine de la phrase. |
 | 4 | `#ecran-3` | Il compare deux horaires et peut poser une question à Camille Moreau. |

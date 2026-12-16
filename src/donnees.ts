@@ -40,13 +40,12 @@ export const ENSEIGNEMENT_LIBELLE = 'Ce que nous avons appris avec MCR';
 
 // ---- Étape 1 ----
 export const PROLOGUE = {
-  titre: ['Comment rester fidèle', 'aux propos d’une victime', 'dans un procès-verbal ?'],
+  titre: 'De l’audition au procès-verbal',
   intro: [
-    'Theodo a développé MIrAI Compte Rendu au sein du ministère de l’Intérieur. L’outil transcrit les réunions et prépare un compte rendu que l’agent relit et corrige.',
-    'Dans cette simulation, vous menez l’audition de Camille Moreau. Sur le même principe, un assistant vous propose un passage pour le procès-verbal. Vous le comparez aux propos de Camille et décidez ce qu’il faut garder ou corriger.',
+    'Theodo a développé MIrAI Compte Rendu au sein du ministère de l’Intérieur. Ce service transcrit les réunions et facilite la rédaction des comptes rendus.',
+    'Cette démonstration illustre comment nous pourrions appliquer cette expérience à la rédaction des procès-verbaux d’audition de la Police nationale.',
   ],
-  bouton: 'Lire la plainte de Camille Moreau',
-  passer: 'Passer l’animation',
+  bouton: 'Découvrir le prototype',
   feuilleTitre: 'Procès-verbal',
   signature: 'Signature de l’enquêteur',
 };

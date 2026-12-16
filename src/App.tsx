@@ -129,38 +129,13 @@ export default function App() {
     titreRef.current?.focus({ preventScroll: true });
   }, [ecran, final]);
 
-  // ---- Le prologue : cinq secondes, interrompues par le premier geste ----
+  // ---- Le prologue : l'onde devient un procès-verbal en trois secondes, sans rien bloquer ----
   useEffect(() => {
     if (ouvRef.current.etat !== 'prologue' || ouvRef.current.phase !== 0) return;
     prologueJoue = true;
     const t = TEMPS_PROLOGUE.map(([phase, ms]) => window.setTimeout(() => setOuv((o) => (o.etat === 'prologue' && !o.direct ? { ...o, phase } : o)), ms));
-    let avale = 0;
-    // Ce premier geste affiche le prologue complet, sans rien déclencher d'autre.
-    const avaler = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
-    const couper = (e: Event) => {
-      avaler(e);
-      t.forEach(clearTimeout);
-      retirer();
-      setOuv((o) => (o.etat === 'prologue' && o.phase < 4 ? prologueComplet() : o));
-      window.addEventListener('click', avaler, { capture: true });
-      avale = window.setTimeout(() => window.removeEventListener('click', avaler, { capture: true }), 600);
-    };
-    const fin = window.setTimeout(() => retirer(), TEMPS_PROLOGUE[TEMPS_PROLOGUE.length - 1][1]);
-    const retirer = () => {
-      window.removeEventListener('pointerdown', couper, { capture: true });
-      window.removeEventListener('keydown', couper, { capture: true });
-    };
-    window.addEventListener('pointerdown', couper, { capture: true });
-    window.addEventListener('keydown', couper, { capture: true });
-    return () => {
-      t.forEach(clearTimeout);
-      clearTimeout(fin);
-      clearTimeout(avale);
-      retirer();
-      window.removeEventListener('click', avaler, { capture: true });
-    };
+    return () => t.forEach(clearTimeout);
   }, []);
-  const passerAnimation = () => setOuv((o) => (o.etat === 'prologue' && o.phase < 4 ? prologueComplet() : o));
 
   // ---- Du prologue à la plainte : même feuille, même place, 2,5 s au plus ----
   const lirePlainte = useCallback(() => {
@@ -239,27 +214,14 @@ export default function App() {
   const prologue = ecran === 0 && ouv.etat === 'prologue';
   const propos = prologue ? (
     <div className={`propos prologue${ouv.direct ? ' direct' : ''}`} data-testid="prologue">
-      {/* La question entière forme un seul titre, lu d'un seul tenant. */}
-      <h1 id="titre-prologue" className="titre-prologue" tabIndex={-1} ref={titreRef as RefObject<HTMLHeadingElement>}>
-        {PROLOGUE.titre.map((f, i) => (
-          <span key={f} className={`fragment-titre${ouv.phase > i ? ' visible' : ''}`}>{f}{i < PROLOGUE.titre.length - 1 ? ' ' : ''}</span>
-        ))}
+      <h1 className="titre-prologue" tabIndex={-1} ref={titreRef as RefObject<HTMLHeadingElement>}>
+        {/* « procès-verbal » ne se coupe pas au trait d'union */}
+        {PROLOGUE.titre.split(/(procès-verbal)/).map((m, i) => (m === 'procès-verbal' ? <span key={i} className="insecable">{m}</span> : m))}
       </h1>
-      <div className="prologue-suite">
-        <div className={`recit apparait${ouv.phase >= 4 ? ' visible' : ''}`}>
-          {PROLOGUE.intro.map((p) => <p key={p}>{p}</p>)}
-        </div>
-        <Bouton
-          variante="primaire"
-          className={`grand apparait apparait-tard${ouv.phase >= 4 ? ' visible' : ''}`}
-          onClick={lirePlainte}
-          tabIndex={ouv.phase >= 4 ? undefined : -1}
-          aria-hidden={ouv.phase >= 4 ? undefined : true}
-        >
-          {PROLOGUE.bouton}
-        </Bouton>
-        {ouv.phase < 4 && <button type="button" className="lien passer" onClick={passerAnimation}>{PROLOGUE.passer}</button>}
+      <div className="recit fondu-leger">
+        {PROLOGUE.intro.map((p) => <p key={p}>{p}</p>)}
       </div>
+      <Bouton variante="primaire" className="grand fondu-leger fondu-leger-tard" onClick={lirePlainte}>{PROLOGUE.bouton}</Bouton>
     </div>
   ) : (
     <div className="propos">

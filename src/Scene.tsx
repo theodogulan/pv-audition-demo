@@ -682,7 +682,7 @@ export function Scene({ ecran, ouverture, session: s, maj, annoncer, consultatio
       {/* Prologue : l'onde se dessine, puis laisse place à la feuille */}
       {prologue && phaseP < 4 && (
         <div className={`onde-prologue${phaseP >= 1 ? ' dessinee' : ''}`} style={{ left: fx + 34, top: Math.round(SH * 0.12) }} aria-hidden="true">
-          <Onde largeur={SW - 90} hauteur={56} intensite={1} resorbee={phaseP >= 2} dureeResorption={1100} />
+          <Onde largeur={SW - 90} hauteur={56} intensite={1} resorbee={phaseP >= 2} dureeResorption={850} />
           <span className="onde-cache" />
         </div>
       )}

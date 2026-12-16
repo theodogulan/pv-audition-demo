@@ -55,8 +55,8 @@ async function etat(page, nom) {
 const suivant = (page) => page.locator('.navigation .suivant').click();
 const bouton = (page, nom) => page.getByRole('button', { name: nom, exact: true });
 const nbPassages = (page) => page.locator('[data-testid="passage"]').count();
-const LIRE = 'Lire la plainte de Camille Moreau';
-const QUESTION = 'Comment rester fidèle aux propos d’une victime dans un procès-verbal ?';
+const LIRE = 'Découvrir le prototype';
+const QUESTION = 'De l’audition au procès-verbal';
 const MENTION = 'Ce site n’est pas un service de l’État.';
 /** État du premier écran, lu dans la page. */
 const premier = (page) => page.evaluate(() => {
@@ -65,9 +65,11 @@ const premier = (page) => page.evaluate(() => {
   return {
     hash: location.hash,
     titre: document.querySelector('.fondu-entrant h1')?.textContent ?? '',
-    prologueComplet: !!prologue && [...prologue.querySelectorAll('.fragment-titre')].every((f) => op(f) > 0.99)
+    prologueComplet: !!prologue && op(prologue.querySelector('h1')) > 0.99
       && op(prologue.querySelector('.recit')) > 0.99 && op(prologue.querySelector('.bouton')) > 0.99,
+    titreImmediat: !!prologue && op(prologue.querySelector('h1')) > 0.99,
     passer: !!document.querySelector('.passer'),
+    ondeOuFeuille: !!document.querySelector('.onde-prologue') || !document.querySelector('.feuille.absente'),
     plainte: !!document.querySelector('[data-testid="plainte"]'),
     citationComplete: !!document.querySelector('[data-testid="plainte"]') && [...document.querySelectorAll('.citation-plainte .lettre')].every((l) => op(l) > 0.99),
     commencer: op(document.querySelector('.fondu-entrant [data-testid="commencer"]')),
@@ -218,7 +220,7 @@ try {
   const r22 = await premier(page);
   await page.goto(`${RACINE}?etat=final#ecran-0`);
   const r22b = await premier(page);
-  verifie('T22 Recommencer : prologue complet ; ?etat=final : la plainte', r22.prologueComplet && r22.titre === QUESTION && r22b.plainte && !r22b.titre.includes('Comment'), JSON.stringify([r22, r22b]));
+  verifie('T22 Recommencer : ouverture complète ; ?etat=final : la plainte', r22.prologueComplet && r22.titre === QUESTION && r22b.plainte && !r22b.titre.includes('Comment'), JSON.stringify([r22, r22b]));
   await page.goto(RACINE);
   await bouton(page, LIRE).first().click();
   await page.getByRole('button', { name: 'Commencer l’audition' }).first().click();
@@ -269,7 +271,7 @@ try {
     await pc.goto('about:blank'); await pc.goto(`${RACINE}?etat=final#ecran-${n}`); await pause(400);
     await etat(pc, `capture-etape${n + 1}`);
     await pc.screenshot({ path: `captures/etape-${n + 1}-final.png` });
-    await pc.goto('about:blank'); await pc.goto(`${RACINE}#ecran-${n}`); await pause(n === 0 ? 5400 : 2300);
+    await pc.goto('about:blank'); await pc.goto(`${RACINE}#ecran-${n}`); await pause(n === 0 ? 3300 : 2300);
     await pc.screenshot({ path: `captures/etape-${n + 1}-initial.png` });
   }
   await pc.goto('about:blank'); await pc.goto(`${RACINE}?etat=final#ecran-5`); await pause(400);
@@ -292,12 +294,14 @@ try {
   const k = await kc.newPage();
   surveiller(k);
   await k.goto(RACINE);
-  await pause(600);
+  await pause(60);
   const r17a = await premier(k);
-  verifie('Prologue : l’onde se dessine pendant que le titre s’écrit', (await k.locator('.onde-prologue').count()) === 1 && r17a.passer && !r17a.prologueComplet);
-  await pause(4700);
+  await pause(400);
+  const onde = await k.locator('.onde-prologue').count();
+  verifie('Ouverture : titre entier dès l’affichage, onde à droite, aucun lien « Passer l’animation »', r17a.titreImmediat && r17a.titre === QUESTION && onde === 1 && !r17a.passer && !(await premier(k)).passer, JSON.stringify(r17a));
+  await pause(2700);
   const r17 = await premier(k);
-  verifie('T17 Après cinq secondes : titre complet, introduction, « Lire la plainte », 1 / 6', r17.prologueComplet && r17.titre === QUESTION && !r17.passer && r17.progression.includes('1 / 6'), JSON.stringify(r17));
+  verifie('Après trois secondes : animation terminée, texte et « Découvrir le prototype » visibles, 1 / 6', r17.prologueComplet && !(await k.locator('.onde-prologue').count()) && r17.progression.includes('1 / 6'), JSON.stringify(r17));
   const tab = async () => k.keyboard.press('Tab');
   const focus = () => k.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label') || '');
   const allerA = async (texte, max = 40) => { for (let i = 0; i < max; i++) { await tab(); if ((await focus()) === texte) return true; } return false; };
@@ -354,35 +358,23 @@ try {
   verifie('Polices embarquées chargées', polices.every(Boolean), JSON.stringify(polices));
   await kc.close();
 
-  // ===== T18 : interrompre l'animation par un clic, une touche, puis le lien =====
+  // ===== Poursuivre sans attendre la fin de l'animation =====
   const essais = [];
-  for (const geste of ['clic', 'touche', 'lien']) {
+  for (const geste of ['bouton principal', 'commande d’avancement', 'flèche droite']) {
     const ic = await nav.newContext({ viewport: { width: 1366, height: 768 } });
     const ip = await ic.newPage();
     surveiller(ip);
     await ip.goto(RACINE);
-    await pause(900);
-    if (geste === 'clic') await ip.mouse.click(683, 22);
-    else if (geste === 'touche') await ip.keyboard.press('a');
-    else {
-      // Le geste agit dès l'appui : le lien disparaît aussitôt, d'où un clic aux coordonnées du lien.
-      const r = await ip.getByRole('button', { name: 'Passer l’animation' }).boundingBox();
-      await ip.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
-    }
-    await pause(250);
+    await pause(350);
+    if (geste === 'bouton principal') await ip.getByRole('button', { name: LIRE }).first().click();
+    else if (geste === 'commande d’avancement') await ip.locator('.navigation .suivant').click();
+    else await ip.keyboard.press('ArrowRight');
+    await pause(2600);
     const r = await premier(ip);
-    await pause(1200);
-    const r2 = await premier(ip);
-    essais.push({ geste, ok: r.prologueComplet && !r.passer && !r.plainte && !r2.plainte && r2.hash === '' && r2.titre === QUESTION });
-    if (geste === 'lien') {
-      // La commande d'avancement ouvre la plainte, comme le bouton principal.
-      await ip.locator('.navigation .suivant').click();
-      await pause(2600);
-      essais.push({ geste: 'commande d’avancement', ok: (await premier(ip)).plainte && (await ip.locator('.navigation .suivant').innerText()) === 'Commencer l’audition' });
-    }
+    essais.push({ geste, ok: r.plainte && r.citationComplete && r.commencer > 0.99 && r.feuille?.o > 0.99 && !(await ip.locator('.onde-prologue').count()) });
     await ic.close();
   }
-  verifie('T18 Clic, touche ou lien : prologue complet, la plainte ne s’ouvre qu’à la demande', essais.every((e) => e.ok), JSON.stringify(essais));
+  verifie('Poursuivre dès 0,35 s, par le bouton, la commande d’avancement ou la flèche : la plainte s’ouvre', essais.every((e) => e.ok), JSON.stringify(essais));
 
   // ===== T10 : mobile =====
   const mc = await nav.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', hasTouch: true, isMobile: true });
@@ -443,7 +435,7 @@ try {
     await v.goto('about:blank');
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: 1366, maxHeight: 768 });
     const clic = async (nom, attente) => { await bouton(v, nom).first().click(); await pause(attente); };
-    await v.goto(RACINE); await pause(5600);
+    await v.goto(RACINE); await pause(3400);
     await clic(LIRE, 3000);
     await clic('Commencer l’audition', 1800);
     await clic('Dans le PV', 2200);

@@ -199,14 +199,10 @@ try {
   // Volets
   await page.getByRole('button', { name: 'Comprendre le fonctionnement' }).click();
   await etat(page, 'volet-fonctionnement');
-  const avantEditeur = await page.getByTestId('brouillon').innerText();
-  await bouton(page, 'XPN · Simulation').click();
+  verifie('Volet : ni sélecteur d’éditeur ni ligne XPN', !(await page.getByRole('button', { name: 'XPN · Simulation' }).count()) && !(await page.getByTestId('volet').innerText()).includes('XPN'));
   await page.keyboard.press('Escape');
   verifie('Volet : Échap le ferme et rend le focus au lien', await attendre(page, () => document.activeElement?.textContent === 'Comprendre le fonctionnement'));
   await pause(300);
-  await etat(page, 'etape6-editeur-xpn');
-  verifie('T7 Changer d’éditeur ne change ni le texte ni les compteurs', (await page.getByTestId('brouillon').innerText()) === avantEditeur
-    && (await annotation(page, 'sources')) === '3' && (await page.locator('.feuille.cadre-xpn').count()) === 1);
   await page.getByRole('button', { name: 'Comment mesurer le temps gagné ?' }).click();
   await etat(page, 'volet-mesure');
   await bouton(page, 'Fermer').click();

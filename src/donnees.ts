@@ -5,7 +5,7 @@ export const NB_ETAPES = 6;
 export const TITRE_SITE = 'Une audition en trois minutes';
 
 /** Réglage unique : passer à false retire le sélecteur d'éditeur et la ligne XPN, sans autre modification. */
-export const AFFICHER_XPN = true;
+export const AFFICHER_XPN = false;
 export const EDITEURS = { LRPPN: 'LRPPN · Simulation', XPN: 'XPN · Simulation' } as const;
 export type Editeur = keyof typeof EDITEURS;
 
@@ -226,7 +226,7 @@ export const FONCTIONNEMENT = {
   elements: [
     { nom: 'Plainte en ligne', texte: 'L’identité, la date et le lieu proviennent de la plainte déjà présente au dossier.' },
     { nom: 'Notes d’audition et Parole', texte: 'Ici, l’enquêteur utilise ses notes. Lorsqu’une transcription est disponible et que son usage est autorisé, elle pourrait aussi servir de source.' },
-    { nom: 'LRPPN', texte: 'Dans le premier exemple, vous rédigez le PV dans une représentation simplifiée de l’éditeur actuel.' },
+    { nom: 'LRPPN', texte: 'Vous rédigez le PV dans une représentation simplifiée de l’éditeur actuel.' },
     { nom: 'Assistant de rédaction', texte: 'Il rapproche les extraits utiles et prépare un passage que vous pouvez modifier.' },
     { nom: 'XPN', texte: 'Le second exemple montre comment retrouver la même aide dans un futur éditeur.', xpn: true },
   ],

@@ -198,14 +198,12 @@ describe('le parcours, selon la grille de recette', () => {
     expect(annotation('corriges')).toBeNull();
   });
 
-  it('T7 : changer d’éditeur ne change ni le texte, ni les repères, ni les compteurs', async () => {
+  it('volet « Comprendre le fonctionnement » : ni sélecteur d’éditeur ni ligne XPN', async () => {
     const user = monter('/?etat=final#ecran-5');
-    const avant = [screen.getByTestId('brouillon').textContent, annotation('corriges')];
     await user.click(btn('Comprendre le fonctionnement'));
-    await user.click(btn('XPN · Simulation'));
-    await user.click(btn('Fermer'));
-    expect(document.querySelector('.feuille.cadre-xpn')).toBeTruthy();
-    expect([screen.getByTestId('brouillon').textContent, annotation('corriges')]).toEqual(avant);
+    expect(screen.queryByRole('button', { name: 'XPN · Simulation' })).toBeNull();
+    expect(screen.getByTestId('volet').textContent).not.toContain('XPN');
+    expect(document.querySelector('.feuille.cadre-lrppn')).toBeTruthy();
   });
 
   it('T8 : bilan sans exercice, aucune action fictive', () => {

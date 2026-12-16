@@ -145,10 +145,13 @@ export default function App() {
   const poser = () => faire((x) => ({ ...x, question: true }), 3, `${ECRAN3.reponseTitre} : ${reveler('A3')}`);
   const demanderBrouillon = () => faire((x) => ({ ...x, brouillon: true, texte: x.texte || proposition() }), 4);
   const actionRef = useRef<HTMLButtonElement>(null);
+  // Le focus reste sur une commande pertinente : l'ajout du passage, au même endroit.
+  // Il est posé juste après l'affichage, jamais plus tard, pour ne pas détourner une saisie en cours.
+  const [focusAjout, setFocusAjout] = useState(0);
+  useEffect(() => { if (focusAjout) actionRef.current?.focus(); }, [focusAjout]);
   const afficherPropos = () => {
     faire((x) => ({ ...x, sourcesVues: true }), null, ECRAN4.annonce);
-    // Le focus reste sur une commande pertinente : l'ajout du passage, au même endroit.
-    window.setTimeout(() => actionRef.current?.focus(), 60);
+    setFocusAjout((n) => n + 1);
   };
   const ajouter = () => faire(inserer, 5, ECRAN5.annonce);
   const revenirPassage = () => faire((x) => ({ ...x, sourcesVues: true, relireSources: false, texte: x.insere ?? x.texte }), 4);

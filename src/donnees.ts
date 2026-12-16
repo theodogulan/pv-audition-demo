@@ -1,28 +1,19 @@
-// Toutes les données fictives et tous les textes affichés. Source : docs/evolution-audition-v2.md.
-// Les noms de logiciels (LRPPN, XPN, Parole) et les textes du volet « fonctionnement » sont regroupés ici.
+// Toutes les données fictives et tous les textes affichés. Source : docs/parcours-guide.md.
+// Les textes qui révèlent la réponse complémentaire de Camille Moreau sont masqués dans secret.ts.
 
 export const NB_ETAPES = 6;
-export const TITRE_SITE = 'Une audition en trois minutes';
-
-/** Réglage unique : passer à false retire le sélecteur d'éditeur et la ligne XPN, sans autre modification. */
-export const AFFICHER_XPN = false;
-export const EDITEURS = { LRPPN: 'LRPPN · Simulation', XPN: 'XPN · Simulation' } as const;
-export type Editeur = keyof typeof EDITEURS;
+export const TITRE_SITE = 'De l’audition au procès-verbal';
+export const EDITEUR = 'LRPPN · Simulation';
 
 // ---- Le dossier de Camille Moreau ----
+/** D1 : identité, date et lieu de la plainte. A1 : déclaration de la plainte. A2 : notes d'audition. A3 : réponse complémentaire. */
 export type SourceId = 'D1' | 'A1' | 'A2' | 'A3';
-export type Origine = SourceId | 'saisie';
-export const NOM_SOURCE: Record<Origine, string> = {
+export const NOM_SOURCE: Record<SourceId, string> = {
   D1: 'Plainte en ligne',
   A1: 'Plainte en ligne',
-  A2: 'Notes d’audition',
-  A3: 'Réponse à votre question',
-  saisie: 'Saisie de l’enquêteur',
+  A2: 'Vos notes d’audition',
+  A3: 'Réponse complémentaire de Camille Moreau',
 };
-/** D1 et A1 sont deux extraits de la même plainte : ils comptent pour une seule source consultée. */
-export type Document = 'plainte' | 'A2' | 'A3';
-export const documentDe = (s: SourceId): Document => (s === 'D1' || s === 'A1' ? 'plainte' : s);
-
 export const PLAINTE = {
   identite: 'Camille Moreau, victime',
   date: '17 juin',
@@ -33,209 +24,133 @@ export const PLAINTE = {
 export const A2 = 'Je suis sortie du travail à 19 h, le vélo n’était plus là.';
 
 // ---- Cadre commun ----
-export const NAV = { nom: 'Parcourir la démonstration', precedent: 'Précédent', suivant: 'Suivant', precedentAccessible: 'Étape précédente', suivantAccessible: 'Étape suivante' };
-export const LIENS = { pourquoi: 'Pourquoi cette démonstration ?', mcr: 'Ce que nous avons appris avec MCR', fonctionnement: 'Comprendre le fonctionnement', mesure: 'Comment mesurer le temps gagné ?', enSavoirPlus: 'En savoir plus' };
-export const ENSEIGNEMENT_LIBELLE = 'Ce que nous avons appris avec MCR';
-
-// ---- Étape 1 ----
-export const PROLOGUE = {
-  titre: 'De l’audition au procès-verbal',
-  intro: [
-    'Theodo a développé MIrAI Compte Rendu au sein du ministère de l’Intérieur. Ce service transcrit les réunions et facilite la rédaction des comptes rendus.',
-    'Cette démonstration illustre comment nous pourrions appliquer cette expérience à la rédaction des procès-verbaux d’audition de la Police nationale.',
-  ],
-  /** Le cas pratique ; les segments en valeur sont marqués. */
-  cas: [
-    [
-      { t: 'Vous prenez le rôle d’un enquêteur chargé de recueillir les déclarations de ' },
-      { t: 'Camille Moreau', fort: true },
-      { t: ', un personnage fictif qui a déposé plainte en ligne pour ' },
-      { t: 'le vol de son vélo', fort: true },
-      { t: '.' },
-    ],
-    [{ t: 'Au cours de cette simulation, vous découvrirez comment un assistant peut vous aider à exploiter les informations du dossier, à préparer l’audition et à rédiger le procès-verbal.' }],
-  ] as { t: string; fort?: boolean }[][],
-  bouton: 'Découvrir le prototype',
-  feuilleTitre: 'Procès-verbal',
-  signature: 'Signature de l’enquêteur',
-};
-export const ETAPE1 = {
-  titre: 'Vous recevez Camille Moreau en audition',
-  intro: [
-    'Camille Moreau a déposé plainte en ligne pour le vol de son vélo. Vous la recevez aujourd’hui pour préciser le déroulement des faits.',
-    'Dans sa plainte, elle écrit « vers 18 h 30 ». Au cours de l’audition, cherchez à savoir ce qu’elle a vu à cette heure-là.',
-  ],
-  feuilleTitre: 'Plainte en ligne · Extrait',
-  sousExtrait: 'Camille Moreau · 17 juin · Place des Tilleuls',
-  bouton: 'Commencer l’audition',
-};
-
-// ---- Étape 2 ----
-export const ETAPE2 = {
-  titre: 'Que faut-il encore saisir ?',
-  texte: 'Comparez les deux modes de rédaction et observez les informations que l’enquêteur doit ressaisir.',
-  selecteur: 'Mode de rédaction',
-  separe: 'Saisie manuelle',
-  dansPv: 'Remplissage automatique',
-  ficheTitre: 'Informations de la plainte',
-  simulation: 'Comparaison simulée',
-  champVide: 'À recopier',
-  repere: 'Repris de la plainte',
-  compteurSepare: '3 champs à ressaisir',
-  compteurPv: '3 champs préremplis',
-  avant: 'L’enquêteur consulte la plainte dans un autre outil et recopie l’identité de la victime, la date et le lieu dans le procès-verbal.',
-  apres: 'L’assistant reprend ces trois informations directement depuis la plainte. L’enquêteur les vérifie avant de poursuivre la rédaction.',
-  enseignement: 'Quand MIrAI Compte Rendu a rejoint la visioconférence, son usage mensuel est passé de 4 % à 40 % des 50 000 agents visés.',
-};
+export const NAV = { nom: 'Parcourir la démonstration', retour: 'Retour', retourAccessible: 'Revenir à l’étape précédente' };
+export const ETAPES_NOMS = ['La plainte', 'L’audition', 'Le point à préciser', 'La réponse', 'La rédaction', 'Le bilan'];
+export const LIENS = { mcr: 'Le lien avec MIrAI Compte Rendu', fonctionnement: 'Comprendre le fonctionnement', mesure: 'Comment évaluer le temps gagné ?' };
 
 // ---- La feuille du PV ----
 export const FEUILLE = {
   titre: 'PV d’audition complémentaire',
-  nomAccessible: 'Procès-verbal d’audition en cours de rédaction. Dossier fictif.',
+  nomAccessible: 'Procès-verbal d’audition en cours de rédaction',
+  repere: 'Repris de la plainte',
   rubrique: 'Circonstances',
-  rubriqueVide: 'Circonstances à compléter',
+  rubriqueVide: 'À rédiger',
   mentionBas: 'Brouillon à relire avant signature',
   signature: 'Signature de l’enquêteur',
-  modifie: 'Modifié par l’enquêteur',
-  retour: 'Retour au PV',
 };
 
-// ---- Étape 3 ----
-export const P1 = 'Le 17 juin, Camille Moreau a constaté la disparition de son vélo, place des Tilleuls.';
-export const MOTS_P1 = P1.split(' ');
-/** Fragments de la phrase et passage justificatif dans chaque source. */
-export const FRAGMENTS_P1: { fragment: string; source: SourceId; passage: string }[] = [
-  { fragment: 'Le 17 juin', source: 'D1', passage: 'Le 17 juin, place des Tilleuls.' },
-  { fragment: 'a constaté la disparition de son vélo', source: 'A2', passage: 'le vélo n’était plus là' },
-  { fragment: 'place des Tilleuls', source: 'D1', passage: 'Le 17 juin, place des Tilleuls.' },
-];
-export const ETAPE3 = {
-  titre: 'Comment commencer le procès-verbal ?',
-  texte: 'Camille Moreau vous explique ce qu’elle a constaté en sortant du travail. Vous disposez de sa plainte et de vos notes d’audition.',
-  consigne: 'Dans la rubrique « Circonstances », demandez un premier texte.',
-  bouton: 'Proposer un texte',
-  etat: 'Texte proposé · À relire',
-  aide: 'Sélectionnez la phrase pour voir d’où viennent la date, le lieu et le récit de la disparition.',
-  phraseAccessible: 'Voir les sources de la phrase proposée',
-  garder: 'Garder',
-  modifier: 'Modifier',
-  ecarter: 'Écarter',
-  garderModifs: 'Garder mes modifications',
-  ajouter: 'Ajouter au brouillon',
-  redigerMoiMeme: 'Rédiger moi-même',
-  revoir: 'Revoir la proposition',
-  msgGarde: 'Passage ajouté au brouillon.',
-  msgModifs: 'Vos modifications figurent dans le brouillon.',
-  msgEcart: 'Proposition écartée. Vous pouvez écrire votre propre texte.',
-  transition: 'Reste à préciser l’heure. Relisez la plainte et vos notes d’audition.',
-  enseignement: 'Avec MIrAI Compte Rendu, beaucoup d’agents s’arrêtaient avant la première transcription.',
+// ---- 1. La plainte ----
+export const ECRAN0 = {
+  titre: 'De l’audition au procès-verbal',
+  texte: [
+    [
+      { t: 'Vous menez l’audition de ' }, { t: 'Camille Moreau', fort: true }, { t: ', un personnage fictif. Elle a déposé plainte en ligne pour ' },
+      { t: 'le vol de son vélo', fort: true }, { t: '.' },
+    ],
+    [{ t: 'Votre tâche consiste à rédiger le passage sur les circonstances du vol. Vous allez voir comment l’IA vous aide à préciser les horaires et à préparer ce texte.' }],
+  ] as { t: string; fort?: boolean }[][],
+  feuilleTitre: 'Plainte en ligne · Extrait',
+  sousExtrait: 'Camille Moreau · 17 juin · Place des Tilleuls',
+  action: 'Ouvrir le dossier d’audition',
 };
 
-// ---- Étape 4 ----
-export const ETAPE4 = {
-  titre: 'Quelle heure inscrire dans le PV ?',
-  texte: 'Camille Moreau mentionne deux horaires. Relisez ses propos. Parle-t-elle du même moment ?',
-  comparer: 'Comparer les extraits',
+// ---- 2. L'audition ----
+export const ECRAN1 = {
+  titre: 'Deux horaires figurent au dossier',
+  texte: [
+    'Le logiciel a repris le nom, la date et le lieu depuis la plainte. Ce remplissage automatique ne nécessite pas d’IA.',
+    'Vous venez de noter la réponse de Camille. Demandez à l’IA de comparer ses propos avec sa plainte pour repérer ce qu’il reste à préciser.',
+  ],
+  action: 'Comparer les deux extraits avec l’IA',
+  annonce: 'L’IA a comparé les deux extraits.',
+};
+
+// ---- 3. Le point à préciser ----
+export const ECRAN2 = {
+  titre: 'Que représente chaque horaire ?',
+  texte: 'L’IA relève que Camille donne une estimation dans sa plainte et décrit un constat en audition. Les deux horaires sont compatibles.',
+  legendeA1: 'Heure estimée du vol',
+  legendeA2: 'Heure du constat',
+  manquanteTitre: 'Information manquante',
+  manquante: 'Quand Camille a-t-elle vu son vélo pour la dernière fois ?',
+  questionTitre: 'Question suggérée par l’IA',
   question: 'Quand avez-vous vu votre vélo pour la dernière fois ?',
-  poser: 'Poser la question',
-  continuer: 'Continuer sans poser la question',
-  relireReponse: 'Relire la réponse',
-  explicationPassee: 'Dans sa plainte, Camille Moreau situe le vol vers 18 h 30. À 19 h, elle constate la disparition. Vous ignorez encore quand elle a vu son vélo pour la dernière fois.',
-  avancer: 'Relire le passage proposé',
-  enseignement: 'Pour relire un compte rendu, l’agent doit pouvoir vérifier ce qui a été dit.',
-  nouvellePrecision: 'Une nouvelle précision est disponible. Relisez votre passage.',
+  action: 'Poser cette question à Camille',
+};
+
+// ---- 4. La réponse ----
+export const ECRAN3 = {
+  texte: 'La nouvelle déclaration précise le déroulement des faits sans modifier la première.',
+  conserverTitre: 'À conserver dans le PV',
+  conserver: 'Distinguez le dernier moment où Camille a vu son vélo de celui où elle a constaté sa disparition.',
+  vous: 'Votre question',
   camille: 'Camille Moreau',
-};
-export const FRISE = {
-  nom: 'Frise des deux horaires',
-  estime: 'Heure estimée du vol',
-  constate: 'Disparition constatée',
-  disparu: 'Le vélo avait disparu.',
-  intervalle: 'Heure exacte du vol non précisée',
-  descriptionAvant: 'Frise. 18 h 30 : heure estimée du vol, d’après la plainte en ligne. 19 h : disparition constatée, d’après les notes d’audition.',
+  reponseFictive: 'Réplique fictive du scénario',
+  action: 'Demander un brouillon à l’IA',
 };
 
-// ---- Étape 5 ----
-export const ERREUR = 'Le vélo de Camille Moreau a été volé à 18 h 30.';
-export const ETAPE5 = {
-  titre: 'Pouvez-vous reprendre cette phrase dans le PV ?',
-  texte: 'Comparez la phrase proposée avec les propos de Camille Moreau. Sélectionnez l’horaire pour retrouver les extraits utiles.',
-  carteTitre: 'Exercice de relecture · Proposition à vérifier',
-  fidele: 'La phrase est fidèle aux déclarations',
-  tropPrecise: 'L’heure du vol est trop précise',
-  corrigerMoiMeme: 'Corriger moi-même',
-  changerReponse: 'Changer ma réponse',
-  retourPassee: 'Dans la plainte, le mot « vers » indique une estimation. L’audition précise l’heure du constat. Aucun des deux extraits ne permet d’affirmer que le vol a eu lieu à 18 h 30 exactement.',
-  reformulationPassee: 'Dans sa plainte, Camille Moreau situe le vol vers 18 h 30. En audition, elle précise qu’à 19 h, à la sortie du travail, son vélo n’était plus là.',
-  // Rédaction de Theodo, à valider : le brief ne donne pas de paragraphe complet pour la variante sans question.
-  paragraphePassee: 'Le 17 juin, place des Tilleuls, Camille Moreau situe dans sa plainte le vol vers 18 h 30. En audition, elle précise qu’à 19 h, à la sortie du travail, son vélo n’était plus là.',
-  ajouter: 'Ajouter au brouillon',
-  modifier: 'Modifier',
-  ecarter: 'Écarter',
-  remplacer: 'Remplacer le passage',
-  avant: 'Ajouter avant mon texte',
-  apres: 'Ajouter après mon texte',
-  confirmation: 'Le brouillon a été mis à jour. Sélectionnez un horaire pour relire les propos de Camille Moreau.',
-  annuler: 'Annuler l’ajout',
-  annule: 'Ajout annulé. Le brouillon est revenu à son état précédent.',
-  avancer: 'Relire mon PV',
-  enseignement: 'Avec MIrAI Compte Rendu, le suivi des usages nous a aidés à repérer l’étape qui freinait les agents.',
-  horaireAccessible: 'Relire les propos de Camille Moreau sur 18 h 30',
+// ---- 5. La rédaction ----
+export const ECRAN4 = {
+  titre: 'Vérifiez les deux horaires',
+  texte: 'L’IA a réuni les deux réponses de Camille dans un paragraphe. Vérifiez sur quoi elle s’appuie avant d’ajouter le texte au procès-verbal.',
+  vigilanceTitre: 'Point de vigilance',
+  vigilance: 'Écrire « Le vol a eu lieu à 18 h 30 » transformerait une estimation en certitude.',
+  propositionTitre: 'Proposition de l’IA · À relire',
+  action: 'Afficher les propos de Camille',
+  titre2: 'Relisez le passage avant de l’ajouter',
+  texte2: 'Comparez chaque phrase aux propos de Camille. Le passage doit indiquer quand elle a vu le vélo, puis quand elle a constaté sa disparition.',
+  action2: 'Ajouter ce passage au PV',
+  modifier: 'Modifier ou rédiger moi-même',
+  reprendre: 'Reprendre la proposition d’origine',
+  champ: 'Passage à ajouter au PV',
+  vide: 'Le passage est vide. Saisissez un texte pour l’ajouter au PV.',
+  libre: 'L’application ne certifie pas l’exactitude d’une saisie libre.',
+  sourcesLiees: 'Les surlignages relient chaque horaire à sa source. La date et le lieu proviennent de la plainte.',
+  annonce: 'Les propos de Camille sont affichés à côté de la proposition.',
 };
 
-// ---- Étape 6 ----
-export const ETAPE6 = {
-  titre: 'Votre procès-verbal est-il fidèle à l’audition ?',
-  vide: 'La rubrique « Circonstances » reste à compléter.',
-  revenir: 'Revenir à la rédaction',
-  passee: 'Vous pouvez encore demander à Camille Moreau quand elle a vu son vélo pour la dernière fois.',
-  conclusion: 'L’enquêteur reste l’auteur du procès-verbal. Il vérifie le texte, le complète si nécessaire et le signe.',
-  enseignements: ['Éviter les ressaisies', 'Faciliter le premier essai', 'Retrouver les propos d’origine', 'Mesurer le travail de correction'],
-  revoirSources: 'Revoir les sources',
+// ---- 6. Le bilan ----
+export const ECRAN5 = {
+  titre: 'Votre passage figure dans le brouillon',
+  texte: 'Le passage est dans la rubrique « Circonstances ». La ligne de signature reste vide.',
+  contributionsTitre: 'Qui a fait quoi ?',
+  logiciel: ['Logiciel', 'Il a repris les trois champs de la plainte.'],
+  ia: ['IA', 'Elle a comparé les déclarations, suggéré une question et préparé un passage.'],
+  vous: ['Vous', 'Vous avez posé la question, consulté les extraits et retenu la proposition.'],
+  vousPropre: ['Vous', 'Vous avez posé la question, consulté les extraits et rédigé votre propre version.'],
+  relire: 'Relire les sources',
+  retourBilan: 'Revenir au bilan',
+  revenir: 'Revenir au passage',
   recommencer: 'Recommencer la démonstration',
-  aucuneAction: 'Vous pouvez reprendre la visite pour essayer les outils de rédaction.',
   exemple: 'Exemple de parcours',
-};
-const accorde = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
-export const BILAN = {
-  champs: (n: number) => accorde(n, 'champ repris de la plainte', 'champs repris de la plainte'),
-  comparees: (n: number) => accorde(n, 'déclaration comparée', 'déclarations comparées'),
-  precision: (n: number) => accorde(n, 'précision obtenue', 'précisions obtenues'),
-  sources: (n: number) => accorde(n, 'source consultée', 'sources consultées'),
-  corriges: (n: number) => accorde(n, 'passage corrigé', 'passages corrigés'),
+  annonce: 'Passage ajouté au procès-verbal.',
 };
 
 // ---- Volets ----
 export const VOLET = { fermer: 'Fermer' };
 export const MCR = {
-  titre: 'Ce que nous avons appris avec MCR',
-  introTitre: 'Pourquoi cette démonstration ?',
-  intro: 'Au ministère de l’Intérieur, Theodo a développé MIrAI Compte Rendu (MCR). Le service transcrit une réunion et prépare un compte rendu que l’agent relit et valide. Comment s’inspirer de cette expérience pour aider un enquêteur à rédiger un procès-verbal ?',
-  pastilles: 'Usage mensuel de MCR : de 4 % à 40 % des 50 000 agents visés.',
-  paragraphes: [
-    { titre: 'Éviter les ressaisies', texte: 'Pour utiliser MCR, les agents devaient quitter la visioconférence et importer leur enregistrement. Après l’intégration de MCR à la visioconférence, l’usage mensuel est passé de 4 % à 40 % des 50 000 agents visés. Ici, l’enquêteur retrouve les éléments de la plainte dans son éditeur.' },
-    { titre: 'Faciliter le premier essai', texte: 'Avec MCR, beaucoup d’agents s’arrêtaient avant la première transcription. Pour cette audition, nous voulons vérifier qu’un enquêteur peut obtenir un premier passage utile dès l’ouverture du dossier.' },
-    { titre: 'Retrouver les propos d’origine', texte: 'Pour relire un compte rendu, l’agent doit pouvoir vérifier ce qui a été dit. Dans ce PV, consulter les deux extraits aide l’enquêteur à repérer la question qui reste à poser.' },
-    { titre: 'Mesurer le travail de correction', texte: 'Avec MCR, le suivi des usages nous a aidés à repérer l’étape qui freinait les agents. Pour le PV, nous voulons aussi savoir combien de temps prend la correction d’un passage et quelles erreurs subsistent après relecture.' },
-  ],
+  titre: 'Le lien avec MIrAI Compte Rendu',
+  texte: 'Theodo a développé MIrAI Compte Rendu au sein du ministère de l’Intérieur. Le service transcrit une réunion et prépare un compte rendu que l’agent relit et corrige. Ici, l’enquêteur peut retrouver les propos de la victime au moment de relire le texte proposé.',
+  usage: 'Usage mensuel de MIrAI Compte Rendu : de 4 % à 40 % des 50 000 agents visés.',
 };
 export const FONCTIONNEMENT = {
-  titre: 'D’où viennent les informations du dossier ?',
-  intro: 'Dans cette simulation, l’assistant consulte les éléments que l’éditeur de procédure met à sa disposition. Les raccordements restent à étudier avec les équipes du ministère.',
+  titre: 'Comprendre le fonctionnement',
   elements: [
-    { nom: 'Plainte en ligne', texte: 'L’identité, la date et le lieu proviennent de la plainte déjà présente au dossier.' },
-    { nom: 'Notes d’audition et Parole', texte: 'Ici, l’enquêteur utilise ses notes. Lorsqu’une transcription est disponible et que son usage est autorisé, elle pourrait aussi servir de source.' },
-    { nom: 'LRPPN', texte: 'Vous rédigez le PV dans une représentation simplifiée de l’éditeur actuel.' },
-    { nom: 'Assistant de rédaction', texte: 'Il rapproche les extraits utiles et prépare un passage que vous pouvez modifier.' },
-    { nom: 'XPN', texte: 'Le second exemple montre comment retrouver la même aide dans un futur éditeur.', xpn: true },
+    { nom: 'Plainte en ligne', texte: 'Le nom, la date et le lieu proviennent de la plainte déjà présente au dossier. Ce remplissage ne nécessite pas d’IA.' },
+    { nom: 'Notes d’audition et transcription', texte: 'Le parcours fonctionne avec les notes d’audition seules. Lorsqu’une transcription est disponible et que son usage est autorisé, elle pourrait aussi servir de source.' },
+    { nom: 'LRPPN, puis XPN', texte: 'L’assistant serait intégré à l’éditeur de procédure actuel, LRPPN, puis à son successeur, XPN. Ici, l’éditeur est représenté de façon simplifiée.' },
+    { nom: 'IA', texte: 'Elle compare les déclarations, suggère une question et prépare un passage. L’enquêteur choisit le texte du PV.' },
   ],
-  selecteur: 'Éditeur simulé',
-  mention: 'Les écrans et les échanges entre logiciels sont simulés.',
+  mention: 'Ces raccordements sont simulés. Les propositions de l’IA sont préécrites.',
+  comparaisonTitre: 'Comparer les deux modes de saisie',
+  selecteur: 'Mode de saisie',
+  manuel: 'Saisie manuelle',
+  auto: 'Remplissage automatique',
+  aRessaisir: 'À ressaisir',
+  texteManuel: 'L’enquêteur consulte la plainte dans un autre outil et recopie l’identité de la victime, la date et le lieu dans le procès-verbal.',
+  texteAuto: 'Le logiciel reprend ces trois informations directement depuis la plainte. L’enquêteur les vérifie avant de poursuivre la rédaction.',
 };
 export const MESURE_TEMPS = {
-  titre: 'Comment mesurer le temps gagné ?',
-  texte: 'Pour le savoir, nous proposerions aux enquêteurs de rédiger deux actes comparables, l’un avec l’assistant et l’autre sans. Nous mesurerions le temps jusqu’à la fin de la relecture, corrections comprises. Un second lecteur vérifierait la fidélité des deux textes aux déclarations.',
+  titre: 'Comment évaluer le temps gagné ?',
+  texte: 'Comparer deux dossiers similaires, avec et sans aide. Chronométrer la rédaction jusqu’à la fin des corrections. Faire relire les deux textes par une personne qui ignore la méthode utilisée.',
 };
-
-/** Le titre et le récit de chaque étape, dans la colonne gauche. */
-export const ETAPES = [ETAPE1, ETAPE2, ETAPE3, ETAPE4, ETAPE5, ETAPE6].map((e) => ({ titre: e.titre, texte: 'texte' in e ? e.texte : '' }));

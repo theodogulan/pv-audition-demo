@@ -1,23 +1,23 @@
-# Une audition en trois minutes
+# De l’audition au procès-verbal
 
-Démonstration de Theodo, inspirée de MIrAI Compte Rendu (MCR). Le visiteur mène une audition fictive : Camille Moreau situe le vol de son vélo vers 18 h 30, puis dit avoir constaté sa disparition à 19 h. Une question de l’enquêteur change la façon de rédiger le procès-verbal.
+Démonstration de Theodo, inspirée de MIrAI Compte Rendu. Le visiteur mène l’audition fictive de Camille Moreau et rédige, avec une IA simulée, le passage sur les circonstances du vol de son vélo.
 
-> Dossier fictif, propositions préécrites, aucun service connecté. Ce site n’est pas un service de l’État.
+Spécification : `docs/parcours-guide.md`.
 
-Spécification : `docs/evolution-audition-v2.md`, complétée par `docs/prologue.md` pour le premier écran.
+## Les six étapes, une action principale chacune
 
-## Les six étapes
-
-| Étape | Adresse | Ce que fait le visiteur |
+| Étape | Adresse | Action principale |
 | --- | --- | --- |
-| 1 | `#ecran-0` | Il lit l’ouverture « De l’audition au procès-verbal », puis la plainte en ligne. |
-| 2 | `#ecran-1` | Il retrouve dans le PV trois informations déjà saisies. |
-| 3 | `#ecran-2` | Il demande un premier texte et consulte l’origine de la phrase. |
-| 4 | `#ecran-3` | Il compare deux horaires et peut poser une question à Camille Moreau. |
-| 5 | `#ecran-4` | Il repère une erreur dans une proposition et la corrige. |
-| 6 | `#ecran-5` | Il relit son brouillon et découvre le bilan de ses actions. |
+| 1. La plainte | `#ecran-0` | Ouvrir le dossier d’audition |
+| 2. L’audition | `#ecran-1` | Comparer les deux extraits avec l’IA |
+| 3. Le point à préciser | `#ecran-2` | Poser cette question à Camille |
+| 4. La réponse | `#ecran-3` | Demander un brouillon à l’IA |
+| 5. La rédaction | `#ecran-4` | Afficher les propos de Camille, puis Ajouter ce passage au PV |
+| 6. Le bilan | `#ecran-5` | Revenir au passage ou Recommencer la démonstration |
 
-**Mode capture** : `?etat=final` ouvre la plainte au premier écran et affiche à chaque adresse l’état final d’un parcours type, sans animation, signalé au bilan par « Exemple de parcours ». Sans ce paramètre, rien n’est crédité au visiteur.
+Il n’y a pas de bouton « Étape suivante ». Un accès direct à une étape dont l’action précédente n’est pas faite (adresse, clavier) ramène à la première action manquante.
+
+**Mode capture** : `?etat=final` affiche à chaque adresse l’état d’un parcours type, signalé au bilan par « Exemple de parcours ».
 
 ## Commandes
 
@@ -34,23 +34,19 @@ Un push sur `main` lance les tests puis publie sur GitHub Pages.
 ## Organisation du code
 
 ```
-src/donnees.ts   tous les textes, le dossier fictif, les noms LRPPN, XPN, Parole, et le réglage AFFICHER_XPN
-src/secret.ts    la réponse de Camille Moreau et les textes qui la révèlent, masqués jusqu’à la question
-src/session.ts   l’état unique de la session, partagé par les six étapes, et les règles du bilan
-src/Scene.tsx    la feuille du PV, toujours présente, la colonne des sources, l’exercice, le bilan
-src/Frise.tsx    la frise des deux horaires
-src/Volet.tsx    le volet latéral (MCR, fonctionnement, mesure du temps gagné)
-src/App.tsx      navigation, colonne gauche, consignes, bandeau, mode capture
-e2e/audition.mjs recette des tests 1 à 23 dans Chrome
-src/ouverture.ts les deux états du premier écran et leurs instants
+src/donnees.ts   tous les textes et le dossier fictif
+src/secret.ts    la réponse complémentaire et les textes qui la révèlent, masqués jusqu’à la question
+src/session.ts   l’état unique de la session, les prérequis de chaque étape, l’insertion du passage
+src/Scene.tsx    la feuille (plainte puis PV), la colonne des extraits, les traits de relecture
+src/Volet.tsx    les volets : lien avec MIrAI Compte Rendu, fonctionnement (avec la comparaison des modes de saisie), temps gagné
+src/App.tsx      navigation, colonne gauche, actions principales
+e2e/audition.mjs recette du document dans Chrome
 ```
-
-**Retirer XPN** : passer `AFFICHER_XPN` à `false` dans `src/donnees.ts` retire le sélecteur et la ligne XPN du volet, sans autre modification.
 
 ## Garanties
 
 - Aucune ressource externe, polices embarquées, politique de sécurité sans connexion sortante.
 - Aucun enregistrement sonore, aucun modèle externe, aucun stockage durable. La session vit en mémoire et disparaît au rechargement.
-- La réponse de Camille Moreau n’apparaît ni dans la page ni en clair dans le code avant la question. C’est un masquage, pas un chiffrement.
+- La réponse complémentaire de Camille Moreau n’apparaît ni dans la page ni en clair dans le code avant la question. C’est un masquage, pas un chiffrement.
 - Chaque état de chaque étape tient à 1366 × 768 sans défilement. Seul l’intérieur du volet défile.
 - Clavier, toucher, lecteurs d’écran, mouvement réduit.

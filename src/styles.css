@@ -440,3 +440,61 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
   .segments { display: flex; }
   .segment { flex: 1; white-space: normal; padding: 9px 10px; }
 }
+
+/* ---------- Parcours guidé ---------- */
+.ecran-0 .numero { display: none; }
+.encadre { margin-top: clamp(4px, 1vh, 10px); padding: 12px 16px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 4px; font-size: var(--t-legende); line-height: 1.5; }
+.encadre-titre { margin-bottom: 4px; font-size: 13px; font-weight: 650; color: var(--douce); }
+.encadre-vigilance .encadre-titre { color: var(--divergence); }
+.lien-volet { font-size: var(--t-legende); }
+.action { min-width: 0 !important; white-space: nowrap; }
+.navigation { align-items: center; }
+.navigation .action-secondaire { min-width: 0; }
+
+/* Feuille : en-tête prérempli, rubrique, proposition */
+.a-rediger { display: inline-block; margin-top: 4px; font-style: italic; color: var(--voix); }
+.rubrique-vide .lignes-vides span:first-child { margin-top: 1em; }
+.proposition { margin-top: 6px; padding: 8px 10px 10px; border: 1.5px dashed #b9c1cf; border-radius: 4px; background: #fbfcfe; animation: pose 400ms var(--courbe); }
+.proposition-etiquette { display: block; margin-bottom: 4px; font-family: var(--f-theodo); font-size: 11.5px; font-weight: 600; color: var(--douce); }
+.proposition-texte { line-height: 1.6; }
+.fragment-lie { transition: background-color 250ms linear; border-radius: 0.28em 0.55em 0.32em 0.5em / 0.55em 0.3em 0.5em 0.35em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.fragment-lie.lie { background: var(--surligneur); }
+.passage-insere { margin-top: 4px; animation: pose 300ms var(--courbe); }
+.champ-passage { margin-top: 6px; }
+.champ-passage textarea { display: block; width: 100%; padding: 6px 8px; font: inherit; line-height: 1.55; color: var(--encre); border: 1.5px solid var(--accent); border-radius: 4px; background: var(--feuille); resize: vertical; }
+.champ-passage textarea:focus { outline: 2px solid var(--accent-pale); }
+.champ-note { margin-top: 4px; font-family: var(--f-theodo); font-size: 11.5px; color: var(--douce); }
+.mention-bas { margin-top: 1.4em; font-style: italic; font-size: 0.86em; color: var(--douce); }
+
+/* Colonne : extraits, analyse de l'IA, échange, contributions */
+.source-legende { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--encre); }
+.pastille-surligne { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--surligneur); }
+.apparait-tard { animation: fondu-leger 400ms ease-out 650ms both; }
+.analyse-ia { margin-top: 4px; padding: 12px 14px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 4px; }
+.analyse-titre { font-size: 12.5px; font-weight: 650; color: var(--douce); }
+.analyse-texte { margin-bottom: 10px; font-size: 15px; line-height: 1.45; }
+.analyse-question { font-family: var(--f-acte); font-size: var(--t-acte); font-style: italic; line-height: 1.5; }
+.echange { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 4px; }
+.echange-qui { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--douce); }
+.echange-qui + .echange-question { margin-bottom: 6px; }
+.echange-question, .echange-reponse { position: relative; font-family: var(--f-acte); font-style: italic; font-size: var(--t-acte); line-height: 1.55; min-height: 1.55em; }
+.etiquette-fictive { padding: 1px 6px; border: 1px solid var(--filet); border-radius: 10px; font-size: 11px; color: var(--douce); }
+.onde-reponse { display: block; min-height: 1.55em; }
+.contributions { padding: 14px 16px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 4px; animation: pose 300ms var(--courbe); }
+.contributions-titre { margin-bottom: 8px; font-size: 13px; font-weight: 650; color: var(--douce); }
+.contribution { display: grid; grid-template-columns: 5.2em 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--filet); font-size: 15px; line-height: 1.45; }
+.contribution dt { font-weight: 650; }
+.contributions .exemple { margin-top: 10px; font-size: 13px; color: var(--douce); }
+
+/* Volet : comparaison facultative des deux modes de saisie */
+.volet-comparaison { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--filet); }
+.volet-comparaison h3 { margin-bottom: 8px; font-size: 15px; }
+.mini-champs { margin: 12px 0 8px; padding: 10px 14px; border: 1px solid #c9cfda; font-family: var(--f-acte); }
+.mini-champs div { display: grid; grid-template-columns: 4.4em 1fr; }
+.mini-champs dt { color: var(--douce); font-size: 0.88em; line-height: 1.9; }
+.volet-mode-texte { font-size: 14.5px; }
+
+@media (max-width: 900px) {
+  .navigation { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .action { white-space: normal; }
+}

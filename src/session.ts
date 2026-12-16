@@ -1,131 +1,67 @@
-// L'état unique de la session, partagé par les six étapes. En mémoire seulement.
-import { ERREUR, ETAPE5, MOTS_P1, P1, type Document, type Editeur, type Origine } from './donnees';
+// L'état unique de la session, partagé par les six écrans. En mémoire seulement.
 import { reveler } from './secret';
 
-export interface Passage {
-  id: string;
-  texte: string;
-  sources: Origine[];
-  /** Retouché par l'enquêteur. */
-  modifie: boolean;
-  /** Correction issue de l'exercice de relecture. */
-  correction: boolean;
-}
-
-export type EtatJet = 'vide' | 'ecriture' | 'propose' | 'modif' | 'garde' | 'ecarte' | 'saisie';
-export type EtatExo = 'choix' | 'retour' | 'correction' | 'apercu' | 'confirme';
-
 export interface Session {
-  vue: 'separe' | 'pv';
-  vueFaite: boolean;
-  jet: EtatJet;
-  mots: number;
-  /** Texte en cours d'édition (modification de la proposition ou saisie libre). */
-  edition: string;
-  /** La phrase proposée a été sélectionnée : ses sources sont affichées. */
-  phraseOuverte: boolean;
-  jetDecide: boolean;
-  passages: Passage[];
+  /** Écran 1 : le dossier d'audition est ouvert. */
+  dossier: boolean;
+  /** Écran 2 : l'IA a comparé les deux extraits. */
   compare: boolean;
-  question: 'aucune' | 'posee' | 'passee';
-  exo: { etat: EtatExo; choix: 'fidele' | 'precise' | null; texte: string; edite: boolean; edition: boolean };
-  /** Brouillon avant la dernière insertion, pour « Annuler l'ajout ». */
-  avantAjout: Passage[] | null;
-  nouvellePrecision: boolean;
-  consultees: Document[];
-  editeur: Editeur;
+  /** Écran 3 : le visiteur a posé la question à Camille. */
+  question: boolean;
+  /** Écran 4 : le visiteur a demandé un brouillon à l'IA. */
+  brouillon: boolean;
+  /** Écran 5, second état : les propos de Camille sont affichés à côté de la proposition. */
+  sourcesVues: boolean;
+  /** Le champ de saisie est ouvert. */
+  edition: boolean;
+  /** Texte préparé pour le PV : la proposition, ou la version du visiteur. Conservé lors des retours. */
+  texte: string;
+  /** Texte réellement inséré dans le PV. Une seule insertion : la suivante le remplace. */
+  insere: string | null;
+  /** Bilan : les trois extraits sont affichés à la place des contributions. */
+  relireSources: boolean;
   /** Mode capture : parcours type, signalé comme exemple. */
   exemple: boolean;
 }
 
-let compteur = 0;
-export const idPassage = () => `p${++compteur}`;
-
 export const sessionInitiale = (): Session => ({
-  vue: 'separe',
-  vueFaite: false,
-  jet: 'vide',
-  mots: 0,
-  edition: '',
-  phraseOuverte: false,
-  jetDecide: false,
-  passages: [],
+  dossier: false,
   compare: false,
-  question: 'aucune',
-  exo: { etat: 'choix', choix: null, texte: '', edite: false, edition: false },
-  avantAjout: null,
-  nouvellePrecision: false,
-  consultees: [],
-  editeur: 'LRPPN',
+  question: false,
+  brouillon: false,
+  sourcesVues: false,
+  edition: false,
+  texte: '',
+  insere: null,
+  relireSources: false,
   exemple: false,
 });
 
-/** Proposition de la carte de relecture, selon que la question a été posée ou non. */
-export const reformulation = (s: Session) => (s.question === 'posee' ? reveler('reformulation') : ETAPE5.reformulationPassee);
-export const sourcesReformulation = (s: Session): Origine[] => (s.question === 'posee' ? ['A3', 'A2'] : ['A1', 'A2']);
+/** La proposition de l'IA. Elle n'est lisible qu'une fois la question posée. */
+export const proposition = (): string => reveler('proposition');
 
-/** Le passage de l'étape 3 est-il resté tel que proposé ? */
-export const passageType = (s: Session): Passage | undefined => s.passages.find((p) => !p.correction && !p.modifie && p.texte === P1);
+/** Premier écran dont l'action reste à faire : on ne peut pas aller au-delà. */
+export const atteignable = (s: Session): number =>
+  !s.dossier ? 0 : !s.compare ? 1 : !s.question ? 2 : !s.brouillon ? 3 : s.insere === null ? 4 : 5;
 
-/** Ce que l'aperçu propose d'écrire, et comment. */
-export function planAjout(s: Session): { mode: 'remplacer' | 'choisir' | 'ajouter'; texte: string; sources: Origine[]; remplace?: Passage } {
-  const texte = s.exo.texte;
-  const type = passageType(s);
-  if (type) {
-    const paragraphe = s.exo.edite ? texte : s.question === 'posee' ? reveler('paragraphe') : ETAPE5.paragraphePassee;
-    const sources: Origine[] = ['D1', ...sourcesReformulation(s)];
-    return { mode: 'remplacer', texte: paragraphe, sources, remplace: type };
-  }
-  const sources = s.exo.edite && s.exo.texte !== reformulation(s) ? sourcesReformulation(s) : sourcesReformulation(s);
-  return { mode: s.passages.length ? 'choisir' : 'ajouter', texte, sources };
-}
-
-export function appliquerAjout(s: Session, emplacement: 'remplacer' | 'avant' | 'apres' | 'ajouter'): Session {
-  const plan = planAjout(s);
-  const nouveau: Passage = { id: idPassage(), texte: plan.texte, sources: plan.sources, modifie: s.exo.edite, correction: true };
-  let passages: Passage[];
-  if (emplacement === 'remplacer' && plan.remplace) passages = s.passages.map((p) => (p.id === plan.remplace!.id ? nouveau : p));
-  else if (emplacement === 'avant') passages = [nouveau, ...s.passages];
-  else passages = [...s.passages, nouveau];
-  return { ...s, passages, avantAjout: s.passages, exo: { ...s.exo, etat: 'confirme', edition: false } };
-}
-
-export const consulter = (s: Session, docs: Document[]): Session => {
-  const nouveaux = docs.filter((d) => !s.consultees.includes(d));
-  return nouveaux.length ? { ...s, consultees: [...s.consultees, ...nouveaux] } : s;
+/** Ajoute le texte affiché au PV, une seule fois : une nouvelle insertion remplace la précédente. */
+export const inserer = (s: Session): Session => {
+  const texte = s.texte.trim();
+  if (!texte) return s;
+  return { ...s, insere: texte, edition: false, relireSources: false };
 };
 
-// ---- Bilan : uniquement à partir des actions réelles de la session ----
-export interface ValeursBilan { champs: number; comparees: number; precision: number; sources: number; corriges: number }
-export const bilan = (s: Session): ValeursBilan => ({
-  champs: 3, // les trois champs de l'en-tête sont préremplis dans le PV
-  comparees: s.compare ? 2 : 0,
-  precision: s.question === 'posee' ? 1 : 0,
-  sources: s.consultees.length,
-  corriges: s.passages.filter((p) => p.correction || p.modifie).length,
-});
-export const aucuneAction = (s: Session) => {
-  const b = bilan(s);
-  return !b.comparees && !b.precision && !b.sources && !b.corriges && !s.passages.length;
-};
+/** Le texte inséré diffère-t-il de la proposition de l'IA ? */
+export const versionPropre = (s: Session): boolean => s.insere !== null && s.insere !== proposition();
 
-/** Mode capture : l'état final d'un parcours type à la fin de l'étape demandée. */
-export function parcoursType(etape: number): Session {
+/** Mode capture : l'état d'un parcours type à l'arrivée sur l'écran demandé. */
+export function parcoursType(ecran: number): Session {
   const s = sessionInitiale();
   s.exemple = true;
-  if (etape >= 2) { s.vue = 'pv'; s.vueFaite = true; }
-  if (etape >= 3) {
-    s.jet = 'garde';
-    s.mots = MOTS_P1.length;
-    s.jetDecide = true;
-    s.passages = [{ id: idPassage(), texte: P1, sources: ['D1', 'A2'], modifie: false, correction: false }];
-  }
-  if (etape >= 4) { s.compare = true; s.question = 'posee'; }
-  if (etape >= 5) {
-    s.exo = { etat: 'confirme', choix: 'precise', texte: reveler('reformulation'), edite: false, edition: false };
-    s.passages = [{ id: idPassage(), texte: reveler('paragraphe'), sources: ['D1', 'A3', 'A2'], modifie: false, correction: true }];
-  }
+  if (ecran >= 1) s.dossier = true;
+  if (ecran >= 2) s.compare = true;
+  if (ecran >= 3) s.question = true;
+  if (ecran >= 4) { s.brouillon = true; s.texte = proposition(); }
+  if (ecran >= 5) { s.sourcesVues = true; s.insere = proposition(); }
   return s;
 }
-
-export const ERREUR_EXERCICE = ERREUR;

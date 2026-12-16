@@ -1,4 +1,4 @@
-// Recette dans Chrome, sur la version compilée : grille de seize tests, captures de chaque état, vidéo.
+// Recette dans Chrome, sur la version compilée : les points de docs/parcours-guide.md, captures de chaque état, vidéo.
 // Usage : npm run build && npm run test:e2e   (CHROME_PATH pour indiquer le navigateur, VIDEO=0 pour se passer de la vidéo)
 import { chromium } from 'playwright-core';
 import { spawn, spawnSync } from 'node:child_process';
@@ -18,8 +18,7 @@ const verifie = (nom, ok, detail = '') => { res.push({ nom, ok }); console.log(`
 rmSync('captures', { recursive: true, force: true });
 mkdirSync('captures/etats', { recursive: true });
 
-const A3_EXTRAIT = 'je suis sortie téléphoner';
-const INTERDITS = ['Dans l’acte', 'Outil à part', 'Déclaration initiale'];
+const A3_EXTRAITS = ['sortie téléphoner', 'encore là'];
 const externes = [];
 const consoles = [];
 const textesVus = [];
@@ -33,387 +32,190 @@ const attendre = async (page, f, arg, ms = 4000) => {
   for (let t = 0; t < ms; t += 100) { if (await page.evaluate(f, arg)) return true; await pause(100); }
   return false;
 };
-/** Contrôle T11 et T15 sur l'état courant, puis capture. */
+
+/** Contrôle sur l'état courant : pas de défilement, aucune commande coupée ; puis capture. */
 const etats = [];
 async function etat(page, nom) {
   await pause(250);
   const m = await page.evaluate(() => {
     const d = document.documentElement;
-    const sc = document.querySelector('.scene')?.getBoundingClientRect();
-    const coupes = [...document.querySelectorAll('button:not([disabled]), [role="button"]')].filter((b) => {
+    const coupes = [...document.querySelectorAll('button:not([disabled]), textarea')].filter((b) => {
       if (b.closest('[aria-hidden="true"], .volet, .fondu-sortant')) return false;
       const r = b.getBoundingClientRect();
-      if (!r.width || getComputedStyle(b).visibility === 'hidden') return false;
-      return r.bottom > window.innerHeight + 1 || (sc && b.closest('.scene') && r.bottom > sc.bottom + 1);
-    }).map((b) => b.textContent?.trim().slice(0, 30) || b.getAttribute('aria-label'));
+      return r.width && (r.bottom > window.innerHeight + 1 || r.right > window.innerWidth + 1);
+    }).map((b) => b.textContent?.trim().slice(0, 30));
     return { page: d.scrollHeight - window.innerHeight, largeur: d.scrollWidth - window.innerWidth, coupes, texte: document.body.innerText };
   });
   textesVus.push({ nom, texte: m.texte });
   etats.push({ nom, ok: m.page <= 1 && m.largeur <= 1 && m.coupes.length === 0, detail: JSON.stringify({ page: m.page, largeur: m.largeur, coupes: m.coupes }) });
   await page.screenshot({ path: `captures/etats/${String(etats.length).padStart(2, '0')}-${nom}.png` });
 }
-const suivant = (page) => page.locator('.navigation .suivant').click();
+const ACTIONS = ['Ouvrir le dossier d’audition', 'Comparer les deux extraits avec l’IA', 'Poser cette question à Camille',
+  'Demander un brouillon à l’IA', 'Afficher les propos de Camille', 'Ajouter ce passage au PV'];
 const bouton = (page, nom) => page.getByRole('button', { name: nom, exact: true });
-const nbPassages = (page) => page.locator('[data-testid="passage"]').count();
-const LIRE = 'Découvrir le prototype';
-const QUESTION = 'De l’audition au procès-verbal';
-/** État du premier écran, lu dans la page. */
-const premier = (page) => page.evaluate(() => {
-  const op = (el) => (el ? Number(getComputedStyle(el).opacity) : 0);
-  const prologue = document.querySelector('.fondu-entrant [data-testid="prologue"]');
-  return {
-    hash: location.hash,
-    titre: document.querySelector('.fondu-entrant h1')?.textContent ?? '',
-    prologueComplet: !!prologue && op(prologue.querySelector('h1')) > 0.99
-      && op(prologue.querySelector('.recit')) > 0.99 && op(prologue.querySelector('.bouton')) > 0.99,
-    titreImmediat: !!prologue && op(prologue.querySelector('h1')) > 0.99,
-    passer: !!document.querySelector('.passer'),
-    ondeOuFeuille: !!document.querySelector('.onde-prologue') || !document.querySelector('.feuille.absente'),
-    plainte: !!document.querySelector('[data-testid="plainte"]'),
-    citationComplete: !!document.querySelector('[data-testid="plainte"]') && [...document.querySelectorAll('.citation-plainte .lettre')].every((l) => op(l) > 0.99),
-    commencer: op(document.querySelector('.fondu-entrant [data-testid="commencer"]')),
-    feuille: (() => { const f = document.querySelector('.feuille'); const r = f?.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y), o: op(f) } : null; })(),
-    progression: document.querySelector('[data-testid="progression"]')?.textContent ?? '',
-  };
-});
-const annotation = async (page, cle) => {
-  const l = page.locator(`[data-testid="annotation-${cle}"] strong`);
-  return (await l.count()) ? await l.innerText() : null;
-};
+const hash = (page) => page.evaluate(() => location.hash);
+const passages = (page) => page.locator('[data-testid="passage-insere"]').count();
+const A3visible = (page) => page.evaluate((x) => x.some((t) => document.documentElement.outerHTML.includes(t)), A3_EXTRAITS);
 
 const nav = await chromium.launch({ executablePath: chemin, args: ['--no-sandbox'] });
 try {
-  const ctx = await nav.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+  // ===== 1, 2, 3 : les six boutons principaux, à la souris =====
+  const ctx = await nav.newContext({ viewport: { width: 1366, height: 768 } });
   const page = await ctx.newPage();
   surveiller(page);
-
-  // ===== Parcours A : la question posée, tous les outils =====
   await page.goto(RACINE);
-  await pause(100);
-  const r20 = await premier(page);
-  await etat(page, 'etape1-prologue');
-  // T23 : bandeau visible et sans chevauchement, question lue d'un seul tenant, fiche de l'étape 2 absente
-  const t23 = async () => page.evaluate(() => {
-    const b = document.querySelector('.bandeau').getBoundingClientRect();
-    const h = document.querySelector('.fondu-entrant h1').getBoundingClientRect();
-    const f = document.querySelector('.feuille').getBoundingClientRect();
-    return !document.querySelector('.bandeau').innerText.includes('service de l’État') && b.height > 0 && b.bottom <= h.top && b.bottom <= f.top;
-  });
-  const arbre1 = await page.locator('body').ariaSnapshot();
-  const sansNav = !(await page.locator('.navigation').count());
-  const t23a = sansNav && await t23() && arbre1.includes(`heading "${QUESTION}"`) && !arbre1.includes('Informations de la plainte');
-  await bouton(page, LIRE).first().click();
-  await pause(150);
-  const r20b = await premier(page);
-  verifie('T20 Mouvement réduit : prologue complet dès l’ouverture, plainte sans animation', r20.prologueComplet && !r20.passer && !r20.plainte
-    && r20b.citationComplete && r20b.commencer > 0.99, JSON.stringify([r20, r20b]));
-  await etat(page, 'etape1');
-  const arbre2 = await page.locator('body').ariaSnapshot();
-  verifie('Premier écran : ni « Précédent » ni commande d’avancement en bas, dans ses deux états', !(await page.locator('.navigation').count()));
-  verifie('T23 Bandeau sans mention, sans masquer titre ni feuille, question en un seul titre, fiche de l’étape 2 absente', t23a && await t23() && !arbre2.includes('Informations de la plainte'));
-  const html0 = await page.content();
-  verifie('A3 absente du code de la page avant la question', !html0.includes(A3_EXTRAIT) && !html0.includes('encore là'));
-  const js = readdirSync('dist/assets').filter((f) => f.endsWith('.js')).map((f) => readFileSync(`dist/assets/${f}`, 'utf8')).join('');
-  verifie('A3 absente en clair du code JavaScript publié', !js.includes(A3_EXTRAIT) && !js.includes('était encore là'));
-  await page.getByRole('button', { name: 'Commencer l’audition' }).first().click();
-  await etat(page, 'etape2-outil-separe');
-  // T1 : allers-retours entre les vues
-  for (let k = 0; k < 3; k++) {
-    await bouton(page, 'Remplissage automatique').click();
-    await bouton(page, 'Saisie manuelle').click();
+  await pause(1900);
+  verifie('Aucun bouton « Étape suivante » ni « Suivant »', !(await page.getByRole('button', { name: /Étape suivante|^Suivant$/ }).count()));
+  const etapesNoms = ['1-plainte', '2-audition', '3-point-a-preciser', '4-reponse', '5a-redaction', '5b-relecture', '6-bilan'];
+  let a3Avant = false;
+  for (let i = 0; i < ACTIONS.length; i++) {
+    await etat(page, etapesNoms[i]);
+    if (i <= 2) a3Avant ||= await A3visible(page);
+    if (i === 2) {
+      // Volets ouverts avant la question
+      for (const lien of ['Comprendre le fonctionnement', 'Le lien avec MIrAI Compte Rendu']) {
+        await page.getByRole('button', { name: lien }).click(); await pause(300);
+        a3Avant ||= await A3visible(page);
+        await etat(page, `volet-${lien.split(' ').at(-1).toLowerCase()}`);
+        await page.keyboard.press('Escape'); await pause(200);
+      }
+    }
+    await bouton(page, ACTIONS[i]).click();
+    await pause(i === 2 ? 2400 : 1200);
   }
-  await bouton(page, 'Remplissage automatique').click();
-  await etat(page, 'etape2-dans-le-pv');
-  verifie('T1 Allers-retours : trois champs repris, sans doublon', (await page.getByTestId('compteur').innerText()) === '3 champs préremplis'
-    && (await page.locator('.acte-entete .valeur').count()) === 3);
-  await page.locator('.repere-entete').click();
-  await etat(page, 'etape2-source-plainte');
-  await page.keyboard.press('Escape');
-  verifie('Échap ramène au PV, focus sur le repère d’origine', await attendre(page, () => document.activeElement?.classList.contains('repere-entete')));
-  await suivant(page);
-  await etat(page, 'etape3-consigne');
-  await bouton(page, 'Proposer un texte').click();
-  await bouton(page, 'Garder').waitFor();
-  await etat(page, 'etape3-proposition');
-  await page.getByTestId('phrase-proposee').click();
-  await etat(page, 'etape3-sources-de-la-phrase');
-  verifie('Étape 3 : la phrase ouvre la plainte et les notes, reliées par trois traits', (await page.locator('[data-testid="consultation"] [data-source]').count()) === 2
-    && (await page.locator('.traits .trait').count()) === 3);
-  await bouton(page, 'Retour au PV').click();
-  await bouton(page, 'Garder').click();
-  await etat(page, 'etape3-garde');
-  verifie('Étape 3 : « Garder » ajoute la phrase une seule fois', (await nbPassages(page)) === 1);
-  await suivant(page);
-  await etat(page, 'etape4-extraits');
-  await bouton(page, 'Comparer les extraits').click();
-  await etat(page, 'etape4-frise-avant-question');
-  verifie('Étape 4 : la frise est dans son premier état', (await page.getByTestId('frise').count()) === 1 && !(await page.locator('.frise.apres').count()));
-  await bouton(page, 'Poser la question').click();
-  await page.getByTestId('source-A3').waitFor();
-  await etat(page, 'etape4-reponse');
-  const a1 = await page.getByTestId('source-A1').innerText();
-  verifie('Étape 4 : la réponse arrive, la frise passe au second état', (await page.locator('.frise.apres').count()) === 1
-    && a1.replace(/\s+/g, ' ').includes('Vol de mon vélo vers 18'), `${await page.locator('.frise.apres').count()} ${a1}`);
-  // T4 : revenir en arrière et relire la réponse
-  await page.getByRole('button', { name: 'Étape précédente', exact: true }).click();
-  await suivant(page);
-  await page.getByRole('button', { name: 'Relire la réponse' }).click();
-  await etat(page, 'etape4-relire-reponse');
-  verifie('T4 Une seule réponse A3, A1 inchangée', (await page.locator('[data-source="A3"]').count()) === 1);
-  await bouton(page, 'Retour au PV').click();
-  verifie('Bouton d’avancement : « Relire le passage proposé »', (await page.locator('.navigation .suivant').innerText()) === 'Relire le passage proposé');
-  await suivant(page);
-  await etat(page, 'etape5-choix');
-  // T5 : la phrase est jugée fidèle
-  await bouton(page, 'La phrase est fidèle aux déclarations').click();
-  await etat(page, 'etape5-retour-fidele');
-  verifie('T5 Le visiteur relit l’extrait pertinent, l’erreur reste hors du PV', (await page.locator('.carte-exercice [data-source="A3"]').count()) === 1
-    && !(await page.getByTestId('brouillon').innerText()).includes('a été volé'));
-  await bouton(page, 'L’heure du vol est trop précise').click();
-  await etat(page, 'etape5-correction');
-  await bouton(page, 'Ajouter au brouillon').click();
-  await etat(page, 'etape5-apercu-remplacement');
-  verifie('Étape 5 : aperçu à 50 %, passage remplacé barré', (await page.getByTestId('apercu').count()) === 1 && (await page.locator('.passage.remplace').count()) === 1);
-  await bouton(page, 'Remplacer le passage').click();
-  await etat(page, 'etape5-confirmation');
-  const apresAjout = await page.getByTestId('brouillon').innerText();
-  // T6 : annuler l'ajout
-  await bouton(page, 'Annuler l’ajout').click();
-  const apresAnnulation = await page.getByTestId('brouillon').innerText();
-  verifie('T6 Annuler rétablit le texte antérieur', apresAnnulation.includes('a constaté la disparition de son vélo, place des Tilleuls.') && !apresAnnulation.includes('pour la dernière fois'));
-  await bouton(page, 'Ajouter au brouillon').click();
-  await bouton(page, 'Remplacer le passage').click();
-  verifie('Étape 5 : le paragraphe complet remplace la phrase type', (await page.getByTestId('brouillon').innerText()) === apresAjout && (await nbPassages(page)) === 1);
-  await page.locator('[data-testid="brouillon"] .horaire').first().click();
-  await etat(page, 'etape5-horaire-source');
-  await page.keyboard.press('Escape');
-  await suivant(page);
-  await pause(600);
-  await etat(page, 'etape6-bilan');
-  const b = { champs: await annotation(page, 'champs'), comparees: await annotation(page, 'comparees'), precision: await annotation(page, 'precision'), sources: await annotation(page, 'sources'), corriges: await annotation(page, 'corriges') };
-  verifie('Bilan calculé : 3 champs, 2 déclarations, 1 précision, 3 sources, 1 passage corrigé', JSON.stringify(b) === JSON.stringify({ champs: '3', comparees: '2', precision: '1', sources: '3', corriges: '1' }), JSON.stringify(b));
-  verifie('T12 Les quatre enseignements sont listés au bilan', (await page.locator('.enseignements-liste li').count()) === 4);
-  verifie('Bilan : aucune mention « Exemple de parcours » sans le mode capture', !(await page.getByText('Exemple de parcours').count()));
-  await bouton(page, 'Revoir les sources').click();
-  await etat(page, 'etape6-revoir-sources');
-  verifie('« Revoir les sources » rouvre le dossier sans effacer le brouillon', (await page.locator('[data-testid="consultation"] [data-source]').count()) === 4 && (await nbPassages(page)) === 1);
-  await bouton(page, 'Retour au PV').click();
-  // Volets
-  await page.getByRole('button', { name: 'Comprendre le fonctionnement' }).click();
-  await etat(page, 'volet-fonctionnement');
-  verifie('Volet : ni sélecteur d’éditeur ni ligne XPN', !(await page.getByRole('button', { name: 'XPN · Simulation' }).count()) && !(await page.getByTestId('volet').innerText()).includes('XPN'));
-  await page.keyboard.press('Escape');
-  verifie('Volet : Échap le ferme et rend le focus au lien', await attendre(page, () => document.activeElement?.textContent === 'Comprendre le fonctionnement'));
-  await pause(300);
-  await page.getByRole('button', { name: 'Comment mesurer le temps gagné ?' }).click();
+  await etat(page, etapesNoms[6]);
+  const js = readdirSync('dist/assets').filter((f) => f.endsWith('.js')).map((f) => readFileSync(`dist/assets/${f}`, 'utf8')).join('');
+  verifie('2 Réponse complémentaire absente avant la question : page, volets, code publié', !a3Avant && A3_EXTRAITS.every((t) => !js.includes(t)) && !js.includes('pour la dernière fois à'));
+  verifie('1 Six clics principaux : un passage dans le PV, bilan atteint', (await hash(page)) === '#ecran-5' && (await passages(page)) === 1);
+  const insere = (await page.getByTestId('passage-insere').innerText()).replace(/ /g, ' ');
+  verifie('3 Le brouillon ne présente aucune heure comme celle du vol', /vu son vélo pour la dernière fois à 18 h 30/.test(insere) && !/vol(é)? (a eu lieu )?à 18 h 30/i.test(insere), insere);
+  await bouton(page, 'Relire les sources').click();
+  await etat(page, '6-relire-sources');
+  verifie('Bilan : « Relire les sources » montre les trois extraits sans réécrire le passage',
+    (await page.locator('[data-testid="colonne"] [data-source]').count()) === 3 && (await page.getByTestId('passage-insere').innerText()).replace(/ /g, ' ') === insere);
+  await bouton(page, 'Comment évaluer le temps gagné ?').click(); await pause(300);
   await etat(page, 'volet-mesure');
-  await bouton(page, 'Fermer').click();
-  await page.getByRole('button', { name: 'Retrouver les propos d’origine' }).click();
-  await etat(page, 'volet-mcr-paragraphe');
-  await page.mouse.click(1000, 300);
-  verifie('Volet : un clic hors du volet le ferme', !(await page.getByTestId('volet').count()));
-  // T9 : recommencer
-  await bouton(page, 'Recommencer la démonstration').click();
-  const r22 = await premier(page);
-  await page.goto(`${RACINE}?etat=final#ecran-0`);
-  const r22b = await premier(page);
-  verifie('T22 Recommencer : ouverture complète ; ?etat=final : la plainte', r22.prologueComplet && r22.titre === QUESTION && r22b.plainte && !r22b.titre.includes('Comment'), JSON.stringify([r22, r22b]));
-  await page.goto(RACINE);
-  await bouton(page, LIRE).first().click();
-  await page.getByRole('button', { name: 'Commencer l’audition' }).first().click();
-  await bouton(page, 'Remplissage automatique').click();
-  await suivant(page); await suivant(page);
-  verifie('T9 Recommencer efface la réponse, les saisies et les compteurs', !(await page.locator('[data-source="A3"]').count()) && (await nbPassages(page)) === 0);
+  await page.keyboard.press('Escape');
 
-  // ===== Parcours B : écarter, rédiger soi-même, sans question =====
-  await page.goto('about:blank'); await page.goto(`${RACINE}#ecran-2`);
-  await bouton(page, 'Proposer un texte').click();
-  await bouton(page, 'Écarter').click();
-  await etat(page, 'etape3-ecarte');
-  await suivant(page); await suivant(page); await suivant(page);
-  verifie('T2 Le passage écarté ne réapparaît pas', (await nbPassages(page)) === 0 && (await page.locator('.fondu-entrant [data-testid="legende"]').innerText()).includes('reste à compléter'));
-  await etat(page, 'etape6-vide');
-  verifie('T8 Bilan sans exercice : aucune action fictive', (await annotation(page, 'corriges')) === null && (await annotation(page, 'precision')) === null);
-  await page.getByRole('button', { name: 'Revenir à la rédaction' }).click();
-  await bouton(page, 'Rédiger moi-même').click();
-  await page.getByRole('textbox', { name: 'Circonstances' }).fill('La victime a laissé son vélo attaché devant son travail.');
-  await etat(page, 'etape3-saisie');
-  await bouton(page, 'Ajouter au brouillon').click();
-  await suivant(page);
-  await bouton(page, 'Comparer les extraits').click();
-  await bouton(page, 'Continuer sans poser la question').click();
-  await etat(page, 'etape4-sans-question');
-  verifie('T3 Sans la question : pas de A3, frise au premier état', !(await page.locator('[data-source="A3"]').count()) && !(await page.locator('.frise.apres').count())
-    && !(await page.content()).includes(A3_EXTRAIT));
-  await suivant(page);
-  await bouton(page, 'L’heure du vol est trop précise').click();
-  await etat(page, 'etape5-variante-sans-question');
-  verifie('T3 Variante de l’étape 5 sans la dernière observation', (await page.getByTestId('reformulation').innerText()).startsWith('Dans sa plainte') && !(await page.content()).includes('dernière fois à 18'));
-  await bouton(page, 'Ajouter au brouillon').click();
-  await etat(page, 'etape5-choisir-emplacement');
-  await bouton(page, 'Ajouter après mon texte').click();
-  verifie('Texte rédigé à la main préservé mot pour mot', (await page.getByTestId('brouillon').innerText()).includes('La victime a laissé son vélo attaché devant son travail.') && (await nbPassages(page)) === 2);
-  // Revenir poser la question après avoir écrit
-  await page.getByRole('button', { name: 'Étape précédente', exact: true }).click();
-  await bouton(page, 'Poser la question').click();
-  await etat(page, 'etape4-nouvelle-precision');
-  verifie('« Une nouvelle précision est disponible » sans toucher au brouillon', (await page.locator('.fondu-entrant [data-testid="legende"]').innerText()).startsWith('Une nouvelle précision est disponible') && (await nbPassages(page)) === 2);
+  // ===== 6 : revenir au passage, l'insérer de nouveau =====
+  await bouton(page, 'Revenir au passage').click(); await pause(600);
+  await etat(page, '5-retour-depuis-bilan');
+  await bouton(page, 'Ajouter ce passage au PV').click(); await pause(600);
+  verifie('6 Revenir au brouillon puis l’insérer à nouveau : un seul passage', (await passages(page)) === 1);
+
+  // ===== 5 : modifier, revenir aux extraits, reprendre ; saisie vide =====
+  await bouton(page, 'Revenir au passage').click(); await pause(500);
+  await bouton(page, 'Modifier ou rédiger moi-même').click();
+  const champ = page.getByTestId('champ-passage');
+  await champ.fill('');
+  await etat(page, '5-saisie-vide');
+  const bloque = await bouton(page, 'Ajouter ce passage au PV').isDisabled();
+  await champ.fill('Le 17 juin, Camille Moreau a vu son vélo vers 18 h 30. Elle a constaté sa disparition à 19 h.');
+  await page.getByRole('button', { name: 'Revenir à l’étape précédente' }).click(); await pause(500);
+  await bouton(page, 'Demander un brouillon à l’IA').click(); await pause(600);
+  const garde = (await champ.inputValue()).startsWith('Le 17 juin, Camille Moreau a vu son vélo vers');
+  await etat(page, '5-saisie-libre');
+  await bouton(page, 'Ajouter ce passage au PV').click(); await pause(600);
+  const propre = (await page.getByTestId('contributions').innerText()).includes('rédigé votre propre version');
+  verifie('5 Saisie vide bloquée, texte intact après retour, bilan « votre propre version »', bloque && garde && propre && (await passages(page)) === 1);
+
+  // ===== 7 : recommencer =====
+  await bouton(page, 'Recommencer la démonstration').click(); await pause(600);
+  await page.evaluate(() => { location.hash = '#ecran-5'; });
+  await pause(300);
+  verifie('7 Recommencer : tout disparaît, le bilan n’est plus accessible', (await hash(page)) === '#ecran-0' && !(await A3visible(page)));
   await ctx.close();
 
-  // ===== T13 : mode capture =====
-  const cap = await nav.newContext({ viewport: { width: 1366, height: 768 } });
-  const pc = await cap.newPage();
-  surveiller(pc);
-  for (let n = 0; n < 6; n++) {
-    await pc.goto('about:blank'); await pc.goto(`${RACINE}?etat=final#ecran-${n}`); await pause(400);
-    await etat(pc, `capture-etape${n + 1}`);
-    await pc.screenshot({ path: `captures/etape-${n + 1}-final.png` });
-    await pc.goto('about:blank'); await pc.goto(`${RACINE}#ecran-${n}`); await pause(n === 0 ? 3300 : 2300);
-    await pc.screenshot({ path: `captures/etape-${n + 1}-initial.png` });
-  }
-  await pc.goto('about:blank'); await pc.goto(`${RACINE}?etat=final#ecran-5`); await pause(400);
-  verifie('T13 Avec ?etat=final : parcours type et « Exemple de parcours »', await pc.getByText('Exemple de parcours').isVisible() && (await annotation(pc, 'corriges')) === '1');
-  await pc.goto('about:blank'); await pc.goto(`${RACINE}#ecran-5`); await pause(400);
-  verifie('T13 Sans le paramètre : aucune action créditée', !(await pc.getByText('Exemple de parcours').count()) && (await annotation(pc, 'comparees')) === null);
-  // Fenêtre réelle : 1366 x 657
-  await pc.setViewportSize({ width: 1366, height: 657 });
-  const serres = [];
-  for (let n = 0; n < 6; n++) {
-    await pc.goto('about:blank'); await pc.goto(`${RACINE}?etat=final#ecran-${n}`); await pause(300);
-    const p = await pc.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-    if (p > 1) serres.push(`étape ${n + 1} : ${p} px`);
-  }
-  verifie('Les six étapes tiennent aussi en 1366 x 657', serres.length === 0, serres.join(' | '));
-  await cap.close();
+  // ===== 4 : accès direct par l'adresse, le clavier, la progression =====
+  const dc = await nav.newContext({ viewport: { width: 1366, height: 768 } });
+  const d = await dc.newPage();
+  surveiller(d);
+  await d.goto(`${RACINE}#ecran-5`); await pause(500);
+  const h1 = await hash(d);
+  await bouton(d, ACTIONS[0]).click(); await pause(400);
+  await d.evaluate(() => { location.hash = '#ecran-4'; }); await pause(300);
+  const h2 = await hash(d);
+  await d.keyboard.press('ArrowRight'); await pause(300);
+  const h3 = await hash(d);
+  const liensFil = await d.locator('.fil a, .fil button').count();
+  verifie('4 Accès direct au bilan ramené au premier prérequis (adresse, clavier, progression sans lien)', h1 === '#ecran-0' && h2 === '#ecran-1' && h3 === '#ecran-1' && liensFil === 0, `${h1} ${h2} ${h3} ${liensFil}`);
+  await dc.close();
 
-  // ===== T10 : clavier, avec les animations =====
+  // ===== Mode capture =====
+  const pc = await nav.newContext({ viewport: { width: 1366, height: 768 } });
+  const cp = await pc.newPage();
+  await cp.goto(`${RACINE}?etat=final#ecran-5`); await pause(500);
+  verifie('Mode capture : parcours type signalé « Exemple de parcours »', (await cp.getByText('Exemple de parcours').count()) === 1);
+  await cp.setViewportSize({ width: 1366, height: 657 });
+  const hauteurs = [];
+  for (let n = 0; n < 6; n++) {
+    await cp.goto(`${RACINE}?etat=final#ecran-${n}`); await pause(400);
+    hauteurs.push(await cp.evaluate(() => document.documentElement.scrollHeight - window.innerHeight));
+  }
+  verifie('Les six écrans tiennent aussi en 1366 x 657', hauteurs.every((h) => h <= 1), JSON.stringify(hauteurs));
+  await pc.close();
+
+  // ===== 8 : clavier seul =====
   const kc = await nav.newContext({ viewport: { width: 1366, height: 768 } });
   const k = await kc.newPage();
   surveiller(k);
-  await k.goto(RACINE);
-  await pause(60);
-  const r17a = await premier(k);
-  await pause(400);
-  const onde = await k.locator('.onde-prologue').count();
-  verifie('Ouverture : titre entier dès l’affichage, onde à droite, aucun lien « Passer l’animation »', r17a.titreImmediat && r17a.titre === QUESTION && onde === 1 && !r17a.passer && !(await premier(k)).passer, JSON.stringify(r17a));
-  await pause(2700);
-  const r17 = await premier(k);
-  verifie('Après trois secondes : animation terminée, texte et « Découvrir le prototype » visibles, 1 / 6', r17.prologueComplet && !(await k.locator('.onde-prologue').count()) && r17.progression.includes('1 / 6'), JSON.stringify(r17));
-  const tab = async () => k.keyboard.press('Tab');
-  const focus = () => k.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label') || '');
-  const allerA = async (texte, max = 40) => { for (let i = 0; i < max; i++) { await tab(); if ((await focus()) === texte) return true; } return false; };
-  verifie('Clavier : « Lire la plainte de Camille Moreau »', await allerA(LIRE));
-  await k.keyboard.press('Enter');
-  // T21 : la feuille ne bouge pas et ne clignote pas, la citation paraît avant « Commencer l’audition »
-  const releves = [];
-  const debut = Date.now();
-  while (Date.now() - debut < 2600) { releves.push(await premier(k)); await pause(60); }
-  const f0 = releves[0].feuille;
-  const fixe = releves.every((r) => r.feuille && r.feuille.x === f0.x && r.feuille.y === f0.y && r.feuille.o > 0.99);
-  const iCitation = releves.findIndex((r) => r.citationComplete);
-  const iBouton = releves.findIndex((r) => r.commencer > 0.05);
-  verifie('T21 Feuille fixe sans clignotement, citation entière avant « Commencer l’audition », 2,5 s au plus', fixe && iCitation >= 0 && iBouton >= iCitation && releves.at(-1).commencer > 0.99,
-    `citation ${iCitation}, bouton ${iBouton}, fixe ${fixe}, ${releves.length} relevés, dernier ${JSON.stringify(releves.at(-1))}`);
-  verifie('Clavier : « Commencer l’audition »', await allerA('Commencer l’audition'));
-  await k.keyboard.press('Enter');
-  // T19 : revenir au premier écran montre directement la plainte
-  await pause(300);
-  await k.keyboard.press('ArrowLeft');
-  await pause(300);
-  const r19 = await premier(k);
-  verifie('T19 Retour au premier écran : la plainte, directement', r19.hash === '#ecran-0' && r19.plainte && r19.citationComplete && r19.commencer > 0.99 && !r19.titre.includes('Comment'), JSON.stringify(r19));
-  await k.keyboard.press('ArrowRight');
-  verifie('Clavier : « Remplissage automatique »', await allerA('Remplissage automatique'));
-  await k.keyboard.press('Enter');
-  await k.keyboard.press('ArrowRight');
-  verifie('Clavier : « Proposer un texte »', await allerA('Proposer un texte'));
-  await k.keyboard.press('Enter');
-  await bouton(k, 'Garder').waitFor();
-  await pause(400);
-  verifie('Clavier : phrase sélectionnable', await allerA('Le 17 juin, Camille Moreau a constaté la disparition de son vélo, place des Tilleuls.'));
-  await k.keyboard.press('Enter');
-  await k.keyboard.press('Escape');
-  verifie('Clavier : « Garder »', await allerA('Garder'));
-  await k.keyboard.press('Enter');
-  await k.keyboard.press('ArrowRight');
-  verifie('Clavier : « Comparer les extraits »', await allerA('Comparer les extraits'));
-  await k.keyboard.press('Enter');
-  verifie('Clavier : « Poser la question »', await allerA('Poser la question'));
-  await k.keyboard.press('Enter');
-  await pause(2400);
-  await k.keyboard.press('ArrowRight');
-  verifie('Clavier : choix de l’exercice', await allerA('L’heure du vol est trop précise'));
-  await k.keyboard.press('Enter');
-  verifie('Clavier : « Ajouter au brouillon »', await allerA('Ajouter au brouillon'));
-  await k.keyboard.press('Enter');
-  verifie('Clavier : « Remplacer le passage »', await allerA('Remplacer le passage'));
-  await k.keyboard.press('Enter');
-  await k.keyboard.press('ArrowRight');
-  await pause(1300);
-  verifie('Clavier : le bilan est atteint et calculé', (await annotation(k, 'corriges')) === '1');
+  await k.goto(RACINE); await pause(400);
+  const allerA = async (texte) => {
+    for (let i = 0; i < 40; i++) {
+      await k.keyboard.press('Tab');
+      if ((await k.evaluate(() => document.activeElement?.textContent?.trim())) === texte) return true;
+    }
+    return false;
+  };
+  let clavier = true;
+  for (const a of ACTIONS) {
+    const ok = await allerA(a);
+    clavier &&= ok;
+    if (!ok) { console.log('   introuvable au clavier :', a); break; }
+    await k.keyboard.press('Enter'); await pause(700);
+    clavier &&= await k.evaluate(() => document.activeElement?.tagName === 'H1' || document.activeElement?.tagName === 'BUTTON');
+  }
+  verifie('8 Clavier : six actions au clavier, focus sur le titre à chaque étape', clavier && (await hash(k)) === '#ecran-5');
   const polices = await k.evaluate(() => [document.fonts.check('600 40px "Bricolage Grotesque Variable"'), document.fonts.check('17px "Source Serif 4 Variable"'), document.fonts.check('italic 17px "Source Serif 4 Variable"')]);
   verifie('Polices embarquées chargées', polices.every(Boolean), JSON.stringify(polices));
   await kc.close();
 
-  // ===== Poursuivre sans attendre la fin de l'animation =====
-  const essais = [];
-  for (const geste of ['bouton principal', 'flèche droite']) {
-    const ic = await nav.newContext({ viewport: { width: 1366, height: 768 } });
-    const ip = await ic.newPage();
-    surveiller(ip);
-    await ip.goto(RACINE);
-    await pause(350);
-    if (geste === 'bouton principal') await ip.getByRole('button', { name: LIRE }).first().click();
-    else await ip.keyboard.press('ArrowRight');
-    await pause(2600);
-    const r = await premier(ip);
-    essais.push({ geste, ok: r.plainte && r.citationComplete && r.commencer > 0.99 && r.feuille?.o > 0.99 && !(await ip.locator('.onde-prologue').count()) });
-    await ic.close();
-  }
-  verifie('Poursuivre dès 0,35 s, par le bouton ou la flèche : la plainte s’ouvre', essais.every((e) => e.ok), JSON.stringify(essais));
-
-  // ===== T10 : mobile =====
-  const mc = await nav.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', hasTouch: true, isMobile: true });
+  // ===== 8 : mobile au toucher =====
+  const mc = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const m = await mc.newPage();
   surveiller(m);
-  await m.goto(RACINE);
-  await m.getByRole('button', { name: LIRE }).first().tap();
-  await m.screenshot({ path: 'captures/mobile-plainte.png', fullPage: true });
-  await m.getByRole('button', { name: 'Commencer l’audition' }).first().tap();
-  await bouton(m, 'Remplissage automatique').tap();
-  await m.locator('.navigation .suivant').tap();
-  await bouton(m, 'Proposer un texte').tap();
-  await bouton(m, 'Garder').tap();
-  await m.locator('.navigation .suivant').tap();
-  await bouton(m, 'Comparer les extraits').tap();
-  await bouton(m, 'Poser la question').tap();
-  await m.locator('.navigation .suivant').tap();
-  await bouton(m, 'L’heure du vol est trop précise').tap();
-  await bouton(m, 'Ajouter au brouillon').tap();
-  await bouton(m, 'Remplacer le passage').tap();
-  await m.locator('.navigation .suivant').tap();
-  await pause(300);
-  verifie('T10 Mobile : parcours complet au toucher, bilan atteint', (await annotation(m, 'corriges')) === '1' && await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await m.goto(RACINE); await pause(400);
+  const ordre = await m.evaluate(() => {
+    const y = (sel) => document.querySelector(sel)?.getBoundingClientRect().top ?? -1;
+    return [y('h1'), y('.recit'), y('.feuille')];
+  });
+  let mobile = ordre[0] < ordre[1] && ordre[1] < ordre[2];
+  for (const a of ACTIONS) {
+    const b = bouton(m, a);
+    const visible = await b.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+    mobile &&= visible;
+    await b.tap(); await pause(900);
+  }
   await m.screenshot({ path: 'captures/mobile-bilan.png', fullPage: true });
+  verifie('8 Mobile : titre, consigne puis document ; action toujours visible ; bilan atteint', mobile && (await hash(m)) === '#ecran-5'
+    && await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), JSON.stringify(ordre));
   await mc.close();
 
-  // ===== T11, T12, T14, T15 =====
+  // ===== Synthèse =====
   const ko = etats.filter((e) => !e.ok);
-  verifie(`T11 ${etats.length} états à 1366 x 768 : aucun défilement, aucune commande coupée`, ko.length === 0, ko.map((e) => `${e.nom} ${e.detail}`).join(' | '));
-  verifie('T14 Aucune requête vers un domaine tiers', externes.length === 0, externes.join(', '));
+  verifie(`${etats.length} états à 1366 x 768 : aucun défilement, aucune commande coupée`, ko.length === 0, ko.map((e) => `${e.nom} ${e.detail}`).join(' | '));
+  verifie('Aucune requête vers un domaine tiers', externes.length === 0, externes.join(', '));
   verifie('Aucun message en console', consoles.length === 0, consoles.join(' | '));
   const tout = textesVus.map((t) => t.texte).join('\n');
-  verifie('T15 Aucune occurrence de « Dans l’acte », « Outil à part », « Déclaration initiale »', INTERDITS.every((t) => !tout.includes(t)));
-  verifie('T12 Les quatre lignes d’enseignement ont été affichées, dont 4 % à 40 %', ['de 4 % à 40 %', 'avant la première transcription', 'vérifier ce qui a été dit', 'repérer l’étape qui freinait'].every((t) => tout.includes(t)));
+  verifie('Aucun tiret demi-cadratin à l’écran', !/[—–]/.test(tout));
 
-  // ===== T16 : volume de texte d'une visite complète, pour estimer la durée de lecture =====
+  // Volume de texte d'une visite complète, pour estimer la durée de lecture
   const mots = (t) => t.split(/\s+/).filter(Boolean).length;
-  const parcoursA = textesVus.filter((t) => /^(etape[1-6])/.test(t.nom)).slice(0, 19);
   const vus = new Set();
   let total = 0;
-  for (const t of parcoursA) for (const ligne of t.texte.split('\n')) { if (!vus.has(ligne)) { vus.add(ligne); total += mots(ligne); } }
-  writeFileSync('captures/duree-lecture.txt', `${total} mots nouveaux lus sur le parcours complet (estimation de lecture : ${(total / 200).toFixed(1)} min à 200 mots par minute, hors actions).\n`);
-  console.log(`T16 ${total} mots nouveaux sur le parcours complet`);
+  for (const t of textesVus.filter((x) => /^[1-6]/.test(x.nom)).slice(0, 7)) for (const ligne of t.texte.split('\n')) { if (!vus.has(ligne)) { vus.add(ligne); total += mots(ligne); } }
+  writeFileSync('captures/duree-lecture.txt', `${total} mots nouveaux lus sur le parcours principal (estimation de lecture : ${(total / 200).toFixed(1)} min à 200 mots par minute, hors actions).\n`);
+  console.log(`Lecture : ${total} mots nouveaux sur le parcours principal`);
 
   // ===== Vidéo du parcours complet, à la souris, avec les animations =====
   if (process.env.VIDEO !== '0' && spawnSync('ffmpeg', ['-version']).status === 0) {
@@ -431,24 +233,9 @@ try {
     await v.goto('about:blank');
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: 1366, maxHeight: 768 });
     const clic = async (nom, attente) => { await bouton(v, nom).first().click(); await pause(attente); };
-    await v.goto(RACINE); await pause(3400);
-    await clic(LIRE, 3000);
-    await clic('Commencer l’audition', 1800);
-    await clic('Remplissage automatique', 2200);
-    await v.locator('.navigation .suivant').click(); await pause(1500);
-    await clic('Proposer un texte', 2600);
-    await v.getByTestId('phrase-proposee').click(); await pause(2400);
-    await clic('Retour au PV', 700);
-    await clic('Garder', 1800);
-    await v.locator('.navigation .suivant').click(); await pause(1500);
-    await clic('Comparer les extraits', 2200);
-    await clic('Poser la question', 4200);
-    await v.locator('.navigation .suivant').click(); await pause(1600);
-    await clic('La phrase est fidèle aux déclarations', 2600);
-    await clic('L’heure du vol est trop précise', 2400);
-    await clic('Ajouter au brouillon', 2000);
-    await clic('Remplacer le passage', 2200);
-    await v.locator('.navigation .suivant').click(); await pause(3800);
+    await v.goto(RACINE); await pause(2600);
+    for (const [a, t] of ACTIONS.map((a, i) => [a, [2200, 3000, 3600, 2200, 3000, 3800][i]])) await clic(a, t);
+    await clic('Relire les sources', 2200);
     await cdp.send('Page.stopScreencast');
     await vctx.close();
     const liste = images.map((im, i) => `file '${im.f.replace('captures/', '')}'\nduration ${Math.max(0.01, ((images[i + 1]?.t ?? im.t + 0.5) - im.t)).toFixed(3)}`).join('\n');

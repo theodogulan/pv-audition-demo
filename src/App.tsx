@@ -1,14 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, Fragment } from 'react';
-import {
-  ENSEIGNEMENT_LIBELLE, ETAPE1, ETAPE2, ETAPE3, ETAPE4, ETAPE5, ETAPE6, LIENS, NAV, NB_ETAPES, P1, PROLOGUE, TITRE_SITE,
-  documentDe, type SourceId,
-} from './donnees';
-import { animer, modeFinal, mouvementReduit } from './mouvement';
-import { TEMPS_PLAINTE, TEMPS_PROLOGUE, plainteAffichee, prologueComplet, type Ouverture } from './ouverture';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { ECRAN0, ECRAN1, ECRAN2, ECRAN3, ECRAN4, ECRAN5, ETAPES_NOMS, LIENS, NAV, NB_ETAPES, TITRE_SITE } from './donnees';
+import { modeFinal, mouvementReduit } from './mouvement';
 import { Bouton, Portrait } from './primitives';
-import { Scene, insecable, type Consultation } from './Scene';
+import { Scene, insecable } from './Scene';
 import { reveler } from './secret';
-import { consulter, parcoursType, sessionInitiale, type Session } from './session';
+import { atteignable, inserer, parcoursType, proposition, sessionInitiale, type Session } from './session';
 import { Volet, type ContenuVolet } from './Volet';
 
 const lireEcran = (): number => {
@@ -16,22 +12,6 @@ const lireEcran = (): number => {
   const n = m ? Number(m[1]) : 0;
   return n >= 0 && n < NB_ETAPES ? n : 0;
 };
-/** Le prologue ne se joue qu'une fois par session. */
-let prologueJoue = false;
-const ENSEIGNEMENTS_ETAPES = [ETAPE2.enseignement, ETAPE3.enseignement, ETAPE4.enseignement, ETAPE5.enseignement];
-
-/** L'action de l'étape est-elle faite ? Le bouton d'avancement passe alors en accent. */
-export const actionFaite = (ecran: number, s: Session): boolean => {
-  switch (ecran) {
-    case 1: return s.vueFaite;
-    case 2: return s.jetDecide;
-    case 3: return s.question !== 'aucune';
-    case 4: return s.exo.etat === 'confirme';
-    default: return false;
-  }
-};
-const enseignementVisible = (ecran: number, s: Session) =>
-  ecran === 4 ? s.exo.choix !== null || s.exo.etat !== 'choix' : actionFaite(ecran, s);
 
 /** Fondu croisé court avec un glissement de 12 px ; en arrière, le mouvement s'inverse. */
 function Fondu({ cle, sens, children, className }: { cle: string; sens: 1 | -1; children: ReactNode; className: string }) {
@@ -55,6 +35,7 @@ function Fondu({ cle, sens, children, className }: { cle: string; sens: 1 | -1; 
   );
 }
 
+/** Progression descriptive. Elle ne contient aucun lien : on ne saute pas une action. */
 function Fil({ ecran }: { ecran: number }) {
   const pas = 44;
   const largeur = pas * (NB_ETAPES - 1) + 16;
@@ -68,110 +49,76 @@ function Fil({ ecran }: { ecran: number }) {
         ))}
       </svg>
       <p className="fil-texte" data-testid="progression">
-        <span aria-hidden="true">{ecran + 1} / {NB_ETAPES}</span>
-        <span className="sr-only">Étape {ecran + 1} sur {NB_ETAPES}</span>
+        <span aria-hidden="true">{ecran + 1} / {NB_ETAPES} · {ETAPES_NOMS[ecran]}</span>
+        <span className="sr-only">Étape {ecran + 1} sur {NB_ETAPES} : {ETAPES_NOMS[ecran]}</span>
       </p>
     </div>
   );
 }
 
+/** Un paragraphe dont certains segments sont mis en valeur. */
+const Segments = ({ p }: { p: { t: string; fort?: boolean }[] }) => (
+  <p>{p.map((seg, j) => (seg.fort ? <strong key={j}>{seg.t}</strong> : <Fragment key={j}>{seg.t}</Fragment>))}</p>
+);
+
 export default function App() {
   const [final] = useState(modeFinal);
   const [reduit] = useState(mouvementReduit);
-  const [ecran, setEcran] = useState(lireEcran);
+  const [session, setSession] = useState<Session>(() => (final ? parcoursType(lireEcran()) : sessionInitiale()));
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  // Un accès direct à une étape sans prérequis ramène à la première action manquante.
+  const [ecran, setEcran] = useState(() => (final ? lireEcran() : Math.min(lireEcran(), atteignable(sessionRef.current))));
   const [sens, setSens] = useState<1 | -1>(1);
-  const [session, setSession] = useState<Session>(() => (final ? parcoursType(lireEcran() + 1) : sessionInitiale()));
-  const [consultation, setConsultation] = useState<Consultation | null>(null);
   const [volet, setVolet] = useState<{ contenu: ContenuVolet; depuis: HTMLElement | null } | null>(null);
   const [annonce, setAnnonce] = useState('');
-  const [ouv, setOuv] = useState<Ouverture>(() => {
-    if (final || lireEcran() !== 0) return plainteAffichee();
-    return animer() && !prologueJoue ? { etat: 'prologue', phase: 0, direct: false } : prologueComplet();
-  });
-  const ouvRef = useRef(ouv);
-  ouvRef.current = ouv;
-  const minuteries = useRef<number[]>([]);
-  const arreterMinuteries = () => { minuteries.current.forEach(clearTimeout); minuteries.current = []; };
   const titreRef = useRef<HTMLHeadingElement>(null);
   const premierRendu = useRef(true);
   const ecranRef = useRef(ecran);
   ecranRef.current = ecran;
 
-  const maj = useCallback((f: (s: Session) => Session) => setSession(f), []);
+  const maj = useCallback((f: (s: Session) => Session) => setSession((x) => { const n = f(x); sessionRef.current = n; return n; }), []);
   const annoncer = useCallback((m: string) => {
     setAnnonce('');
     window.setTimeout(() => setAnnonce(m), 40);
   }, []);
 
+  const borne = (n: number) => (final ? n : Math.min(n, atteignable(sessionRef.current)));
   const aller = useCallback((n: number) => {
-    const c = Math.max(0, Math.min(NB_ETAPES - 1, n));
-    if (c === ecranRef.current) return;
-    setSens(c > ecranRef.current ? 1 : -1);
+    const c = borne(Math.max(0, Math.min(NB_ETAPES - 1, n)));
     const ancre = `#ecran-${c}`;
     if (window.location.hash !== ancre) window.history.pushState(null, '', `${window.location.search}${ancre}`);
+    if (c === ecranRef.current) return;
+    setSens(c > ecranRef.current ? 1 : -1);
     setEcran(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // L'adresse initiale est corrigée si l'étape demandée n'est pas encore accessible.
   useEffect(() => {
-    const f = () => { const n = lireEcran(); setSens(n >= ecranRef.current ? 1 : -1); setEcran(n); };
+    const ancre = `#ecran-${ecran}`;
+    if (window.location.hash && window.location.hash !== ancre) window.history.replaceState(null, '', `${window.location.search}${ancre}`);
+    const f = () => {
+      const voulu = lireEcran();
+      const c = borne(voulu);
+      if (c !== voulu) window.history.replaceState(null, '', `${window.location.search}#ecran-${c}`);
+      setSens(c >= ecranRef.current ? 1 : -1);
+      setEcran(c);
+    };
     window.addEventListener('hashchange', f);
     window.addEventListener('popstate', f);
     return () => { window.removeEventListener('hashchange', f); window.removeEventListener('popstate', f); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Changement d'étape : focus sur la question, consultation et volet refermés, annonces caduques effacées.
+  // Changement d'étape : focus sur le titre, volet refermé, annonces caduques effacées.
   useEffect(() => {
     document.title = `${ecran + 1} / ${NB_ETAPES} · ${TITRE_SITE}`;
-    setConsultation(null);
     setVolet(null);
-    setAnnonce('');
-    if (final) setSession(parcoursType(ecran + 1));
+    if (final) setSession(parcoursType(ecran));
     if (premierRendu.current) { premierRendu.current = false; return; }
     titreRef.current?.focus({ preventScroll: true });
   }, [ecran, final]);
 
-  // ---- Le prologue : l'onde devient un procès-verbal en trois secondes, sans rien bloquer ----
-  useEffect(() => {
-    if (ouvRef.current.etat !== 'prologue' || ouvRef.current.phase !== 0) return;
-    prologueJoue = true;
-    const t = TEMPS_PROLOGUE.map(([phase, ms]) => window.setTimeout(() => setOuv((o) => (o.etat === 'prologue' && !o.direct ? { ...o, phase } : o)), ms));
-    return () => t.forEach(clearTimeout);
-  }, []);
-
-  // ---- Du prologue à la plainte : même feuille, même place, 2,5 s au plus ----
-  const lirePlainte = useCallback(() => {
-    arreterMinuteries();
-    if (!animer()) { setOuv(plainteAffichee()); return; }
-    setOuv({ etat: 'plainte', phase: 'efface' });
-    minuteries.current = TEMPS_PLAINTE.map(([phase, ms]) => window.setTimeout(() => setOuv({ etat: 'plainte', phase }), ms));
-  }, []);
-  useEffect(() => () => arreterMinuteries(), []);
-  // Après le début de la visite, un retour au premier écran montre directement la plainte.
-  useEffect(() => {
-    if (ecran === 0) return;
-    arreterMinuteries();
-    setOuv((o) => (o.etat === 'plainte' && o.phase === 'fin' ? o : plainteAffichee()));
-  }, [ecran]);
-  const etatOuverture = ouv.etat;
-  const etatPrecedent = useRef(etatOuverture);
-  useEffect(() => {
-    if (etatPrecedent.current !== etatOuverture && ecranRef.current === 0) titreRef.current?.focus({ preventScroll: true });
-    etatPrecedent.current = etatOuverture;
-  }, [etatOuverture]);
-
-  const consulterSources = useCallback((c: Consultation) => {
-    if (!c.dossier) {
-      const docs = c.sources.filter((o): o is SourceId => o !== 'saisie').map(documentDe);
-      setSession((s) => consulter(s, docs));
-    }
-    setConsultation(c);
-  }, []);
-  const fermerConsultation = useCallback(() => {
-    setConsultation((c) => {
-      const el = c?.depuis;
-      if (el) window.setTimeout(() => el.isConnected && el.focus(), 30);
-      return null;
-    });
-  }, []);
   const ouvrirVolet = (contenu: ContenuVolet, e: { currentTarget: HTMLElement }) => setVolet({ contenu, depuis: e.currentTarget });
   const fermerVolet = useCallback(() => {
     setVolet((v) => {
@@ -181,230 +128,123 @@ export default function App() {
     });
   }, []);
 
-  useEffect(() => {
-    const h = (ev: KeyboardEvent) => {
-      if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-      if (ev.key === 'Escape' && consultation) { ev.preventDefault(); fermerConsultation(); return; }
-      if (ev.shiftKey) return;
-      const cible = ev.target as HTMLElement | null;
-      if (cible?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
-      if (ev.key === 'ArrowRight') {
-        ev.preventDefault();
-        if (ecranRef.current === 0 && ouvRef.current.etat === 'prologue') lirePlainte();
-        else aller(ecranRef.current + 1);
-      }
-      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); aller(ecranRef.current - 1); }
-    };
-    document.addEventListener('keydown', h);
-    return () => document.removeEventListener('keydown', h);
-  }, [aller, consultation, fermerConsultation, lirePlainte]);
-
   const s = session;
+
+  // ---- Une seule action principale par écran ; elle fait le travail annoncé puis montre son résultat ----
+  const faire = (f: (x: Session) => Session, vers: number | null, message?: string) => {
+    const n = f(sessionRef.current);
+    sessionRef.current = n;
+    setSession(n);
+    if (vers !== null) aller(vers);
+    if (message) annoncer(message);
+  };
+  const ouvrirDossier = () => faire((x) => ({ ...x, dossier: true }), 1);
+  const comparer = () => faire((x) => ({ ...x, compare: true }), 2, ECRAN1.annonce);
+  const poser = () => faire((x) => ({ ...x, question: true }), 3, `${ECRAN3.camille} : ${reveler('A3')}`);
+  const demanderBrouillon = () => faire((x) => ({ ...x, brouillon: true, texte: x.texte || proposition() }), 4);
+  const afficherPropos = () => faire((x) => ({ ...x, sourcesVues: true }), null, ECRAN4.annonce);
+  const ajouter = () => faire(inserer, 5, ECRAN5.annonce);
+  const revenirPassage = () => faire((x) => ({ ...x, sourcesVues: true, relireSources: false, texte: x.insere ?? x.texte }), 4);
   const recommencer = () => {
-    setSession(sessionInitiale());
-    setConsultation(null);
-    arreterMinuteries();
-    setOuv(prologueComplet());
+    const n = sessionInitiale();
+    sessionRef.current = n;
+    setSession(n);
     aller(0);
   };
 
   // ---- Colonne gauche ----
-  const etapeTitre = [ETAPE1.titre, ETAPE2.titre, ETAPE3.titre, ETAPE4.titre, ETAPE5.titre, ETAPE6.titre][ecran];
-  const etapeTexte = ['', ETAPE2.texte, ETAPE3.texte, ETAPE4.texte, ETAPE5.texte, ETAPE6.conclusion][ecran];
-  const prologue = ecran === 0 && ouv.etat === 'prologue';
-  const propos = prologue ? (
-    <div className={`propos prologue${ouv.direct ? ' direct' : ''}`} data-testid="prologue">
-      <h1 className="titre-prologue" tabIndex={-1} ref={titreRef as RefObject<HTMLHeadingElement>}>
-        {/* « procès-verbal » ne se coupe pas au trait d'union */}
-        {PROLOGUE.titre.split(/(procès-verbal)/).map((m, i) => (m === 'procès-verbal' ? <span key={i} className="insecable">{m}</span> : m))}
-      </h1>
-      <div className="recit fondu-leger">
-        {PROLOGUE.intro.map((p) => <p key={p}>{p}</p>)}
+  const etat2 = ecran === 4 && s.sourcesVues;
+  const titre = [ECRAN0.titre, ECRAN1.titre, ECRAN2.titre, s.question ? reveler('titreReponse') : '', etat2 ? ECRAN4.titre2 : ECRAN4.titre, ECRAN5.titre][ecran];
+  let texte: ReactNode = null;
+  let encadre: ReactNode = null;
+  if (ecran === 0) {
+    texte = (
+      <div className="recit recit-portrait">
+        <Portrait taille={56} className="portrait-recit" />
+        <div>{ECRAN0.texte.map((p, i) => <Segments key={i} p={p} />)}</div>
       </div>
-      <div className="cas-pratique fondu-leger" data-testid="cas-pratique">
-        <Portrait taille={64} className="portrait-cas" />
-        <div>
-          {PROLOGUE.cas.map((p, i) => (
-            <p key={i}>{p.map((seg, j) => (seg.fort ? <strong key={j}>{seg.t}</strong> : <Fragment key={j}>{seg.t}</Fragment>))}</p>
-          ))}
-        </div>
-      </div>
-      <Bouton variante="primaire" className="grand fondu-leger fondu-leger-tard" onClick={lirePlainte}>{PROLOGUE.bouton}</Bouton>
-    </div>
-  ) : (
+    );
+  } else if (ecran === 1) {
+    texte = <div className="recit">{ECRAN1.texte.map((p) => <p key={p}>{p}</p>)}</div>;
+  } else if (ecran === 2) {
+    texte = <p className="recit">{ECRAN2.texte}</p>;
+  } else if (ecran === 3) {
+    texte = <p className="recit">{ECRAN3.texte}</p>;
+    encadre = <Encadre titre={ECRAN3.conserverTitre} texte={ECRAN3.conserver} />;
+  } else if (ecran === 4) {
+    texte = <p className="recit">{etat2 ? ECRAN4.texte2 : ECRAN4.texte}</p>;
+    encadre = <Encadre titre={ECRAN4.vigilanceTitre} texte={insecable(ECRAN4.vigilance)} vigilance />;
+  } else {
+    texte = <p className="recit">{ECRAN5.texte}</p>;
+    encadre = (
+      <button type="button" className="lien lien-volet" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mesure' }, e)}>{LIENS.mesure}</button>
+    );
+  }
+  const propos = (
     <div className="propos">
       <p className="numero" aria-hidden="true">{ecran + 1}</p>
-      <h1 id={`titre-${ecran}`} tabIndex={-1} ref={titreRef as RefObject<HTMLHeadingElement>}>{etapeTitre}</h1>
-      {ecran === 0 ? (
-        <div className="recit recit-portrait"><Portrait taille={56} className="portrait-recit" /><div>{ETAPE1.intro.map((p) => <p key={p}>{insecable(p)}</p>)}</div></div>
-      ) : <p className="recit">{etapeTexte}</p>}
-      {ecran === 0 && (() => {
-        const pret = ouv.etat === 'plainte' && ouv.phase === 'fin';
-        return (
-          <Bouton
-            variante="primaire"
-            attendu={pret}
-            className={`grand apparait${pret ? ' visible' : ''}`}
-            onClick={() => aller(1)}
-            tabIndex={pret ? undefined : -1}
-            aria-hidden={pret ? undefined : true}
-            data-testid="commencer"
-          >
-            {ETAPE1.bouton}
-          </Bouton>
-        );
-      })()}
-      {ecran >= 1 && ecran <= 4 && enseignementVisible(ecran, s) && (
-        <div className="enseignement" data-testid="enseignement">
-          <p className="enseignement-libelle">{ENSEIGNEMENT_LIBELLE}</p>
-          <p className="enseignement-ligne">{ENSEIGNEMENTS_ETAPES[ecran - 1]}</p>
-          <button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mcr', paragraphe: ecran - 1 }, e)}>{LIENS.enSavoirPlus}</button>
-        </div>
-      )}
-      {ecran === 5 && (
-        <>
-          <div className="enseignements-liste">
-            <p className="enseignement-libelle">{ENSEIGNEMENT_LIBELLE}</p>
-            <ol>
-              {ETAPE6.enseignements.map((t, i) => (
-                <li key={t}><button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mcr', paragraphe: i }, e)}>{t}</button></li>
-              ))}
-            </ol>
-          </div>
-          <p><button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mesure' }, e)}>{LIENS.mesure}</button></p>
-          <div className="commandes">
-            <Bouton onClick={(e) => setConsultation({ sources: ['D1', 'A1', 'A2', ...(s.question === 'posee' ? (['A3'] as SourceId[]) : [])], depuis: e.currentTarget, dossier: true })}>{ETAPE6.revoirSources}</Bouton>
-            <Bouton variante="primaire" onClick={recommencer}>{ETAPE6.recommencer}</Bouton>
-          </div>
-        </>
-      )}
+      <h1 tabIndex={-1} ref={titreRef as RefObject<HTMLHeadingElement>}>
+        {ecran === 0 ? <>De l’audition au <span className="insecable">procès-verbal</span></> : insecable(titre)}
+      </h1>
+      {texte}
+      {encadre}
     </div>
   );
 
-  // ---- Sous la scène : une consigne, puis le résultat, avec ses commandes ----
+  // ---- Sous la scène : commandes de modification, en retrait ----
   let legende = '';
   let commandes: ReactNode = null;
-  if (ecran === 1) {
-    legende = s.vue === 'pv' ? ETAPE2.apres : ETAPE2.avant;
-    const choisir = (vue: Session['vue']) => {
-      setSession((x) => ({ ...x, vue, vueFaite: x.vueFaite || vue === 'pv' }));
-      annoncer(vue === 'pv' ? `${ETAPE2.compteurPv}. ${ETAPE2.apres}` : `${ETAPE2.compteurSepare}. ${ETAPE2.avant}`);
-    };
-    commandes = (
-      <div className="selecteur-mode">
-        <p className="selecteur-mode-titre" id="mode-redaction">{ETAPE2.selecteur}</p>
-        <div className="segments" role="group" aria-labelledby="mode-redaction">
-          <button type="button" className="segment" aria-pressed={s.vue === 'separe'} onClick={() => choisir('separe')}>{ETAPE2.separe}</button>
-          <button type="button" className={`segment${!s.vueFaite ? ' invite' : ''}`} aria-pressed={s.vue === 'pv'} onClick={() => choisir('pv')}>{ETAPE2.dansPv}</button>
-        </div>
-      </div>
-    );
-  } else if (ecran === 2) {
-    const dernier = s.passages.filter((p) => !p.correction).slice(-1)[0];
-    if (s.jet === 'vide' || s.jet === 'ecriture') legende = s.passages.length ? ETAPE3.transition : ETAPE3.consigne;
-    else if (s.jet === 'propose') legende = ETAPE3.aide;
-    else if (s.jet === 'garde') legende = `${dernier?.modifie ? ETAPE3.msgModifs : ETAPE3.msgGarde} ${ETAPE3.transition}`;
-    else if (s.jet === 'ecarte') {
-      legende = ETAPE3.msgEcart;
-      commandes = (
-        <div className="commandes">
-          <Bouton onClick={() => setSession((x) => ({ ...x, jet: 'saisie', edition: '' }))}>{ETAPE3.redigerMoiMeme}</Bouton>
-          <Bouton onClick={() => setSession((x) => ({ ...x, jet: 'propose', mots: P1.split(' ').length }))}>{ETAPE3.revoir}</Bouton>
-        </div>
-      );
-    }
-  } else if (ecran === 3) {
-    if (!s.compare) {
-      commandes = <Bouton variante="primaire" attendu onClick={() => setSession((x) => ({ ...x, compare: true }))}>{ETAPE4.comparer}</Bouton>;
-    } else if (s.question === 'aucune') {
-      legende = `« ${ETAPE4.question} »`;
-      commandes = (
-        <div className="commandes">
-          <Bouton variante="primaire" attendu onClick={poserQuestion}>{ETAPE4.poser}</Bouton>
-          <Bouton variante="discret" className="lien-bouton" onClick={() => { setSession((x) => ({ ...x, question: 'passee' })); annoncer(ETAPE4.explicationPassee); }}>{ETAPE4.continuer}</Bouton>
-        </div>
-      );
-    } else if (s.question === 'posee') {
-      legende = s.nouvellePrecision ? `${ETAPE4.nouvellePrecision} ${reveler('explicationPosee')}` : reveler('explicationPosee');
-      commandes = <Bouton variante="discret" className="lien-bouton" onClick={(e) => consulterSources({ sources: ['A3'], depuis: e.currentTarget, surligner: { A3: '18 h 30' } })}>{ETAPE4.relireReponse}</Bouton>;
+  if (etat2) {
+    if (!s.edition) {
+      legende = s.texte === proposition() ? ECRAN4.sourcesLiees : '';
+      commandes = <Bouton variante="discret" className="lien-bouton" onClick={() => maj((x) => ({ ...x, edition: true }))}>{ECRAN4.modifier}</Bouton>;
     } else {
-      legende = ETAPE4.explicationPassee;
-      commandes = <Bouton onClick={poserQuestion}>{ETAPE4.poser}</Bouton>;
-    }
-  } else if (ecran === 4) {
-    if (s.exo.etat === 'confirme') {
-      legende = ETAPE5.confirmation;
-      if (s.avantAjout) {
-        commandes = (
-          <Bouton onClick={() => {
-            setSession((x) => ({ ...x, passages: x.avantAjout ?? x.passages, avantAjout: null, exo: { ...x.exo, etat: 'correction' } }));
-            annoncer(ETAPE5.annule);
-          }}>{ETAPE5.annuler}</Bouton>
-        );
-      }
+      legende = s.texte.trim() ? '' : ECRAN4.vide;
+      commandes = (
+        <Bouton variante="discret" className="lien-bouton" disabled={s.texte === proposition()} onClick={() => maj((x) => ({ ...x, texte: proposition() }))}>
+          {ECRAN4.reprendre}
+        </Bouton>
+      );
     }
   } else if (ecran === 5) {
-    if (!s.passages.length) {
-      legende = ETAPE6.vide;
-      commandes = <Bouton onClick={() => aller(2)}>{ETAPE6.revenir}</Bouton>;
-    } else legende = s.question === 'posee' ? reveler('bilanPosee') : ETAPE6.passee;
+    commandes = (
+      <Bouton variante="discret" className="lien-bouton" onClick={() => maj((x) => ({ ...x, relireSources: !x.relireSources }))}>
+        {s.relireSources ? ECRAN5.retourBilan : ECRAN5.relire}
+      </Bouton>
+    );
   }
 
-  function poserQuestion() {
-    setSession((x) => {
-      if (x.question === 'posee') return x;
-      const dejaCorrige = x.passages.some((p) => p.correction);
-      return {
-        ...x,
-        question: 'posee',
-        nouvellePrecision: dejaCorrige,
-        // Le brouillon n'est pas touché : l'exercice reprend avec la nouvelle précision.
-        exo: x.exo.etat === 'choix' ? x.exo : { etat: 'choix', choix: null, texte: '', edite: false, edition: false },
-        avantAjout: dejaCorrige ? null : x.avantAjout,
-      };
-    });
-    annoncer(`${ETAPE4.camille} : ${reveler('A3')} ${reveler('explicationPosee')}`);
-  }
-
-  // ---- Bouton d'avancement ----
-  const fait = actionFaite(ecran, s);
-  const libelleAvancer = prologue ? PROLOGUE.bouton : ecran === 0 ? ETAPE1.bouton : ecran === 3 && s.question === 'posee' ? ETAPE4.avancer : ecran === 4 ? ETAPE5.avancer : NAV.suivant;
-  const lienMcr = ecran === 0
-    ? <button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mcr', paragraphe: null }, e)}>{LIENS.pourquoi}</button>
-    : ecran <= 4 ? <button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mcr', paragraphe: ecran - 1 }, e)}>{LIENS.mcr}</button> : null;
+  // ---- Bas de page : « Retour », puis l'action principale, toujours au même endroit ----
+  let action: ReactNode = null;
+  if (ecran === 0) action = <Bouton variante="primaire" className="action" onClick={ouvrirDossier}>{ECRAN0.action}</Bouton>;
+  else if (ecran === 1) action = <Bouton variante="primaire" className="action" onClick={comparer}>{ECRAN1.action}</Bouton>;
+  else if (ecran === 2) action = <Bouton variante="primaire" className="action" onClick={poser}>{ECRAN2.action}</Bouton>;
+  else if (ecran === 3) action = <Bouton variante="primaire" className="action" onClick={demanderBrouillon}>{ECRAN3.action}</Bouton>;
+  else if (ecran === 4 && !etat2) action = <Bouton variante="primaire" className="action" onClick={afficherPropos}>{ECRAN4.action}</Bouton>;
+  else if (ecran === 4) action = <Bouton variante="primaire" className="action" onClick={ajouter} disabled={!s.texte.trim()}>{ECRAN4.action2}</Bouton>;
+  else action = (
+    <>
+      <Bouton className="action-secondaire" onClick={revenirPassage}>{ECRAN5.revenir}</Bouton>
+      <Bouton variante="primaire" className="action" onClick={recommencer}>{ECRAN5.recommencer}</Bouton>
+    </>
+  );
 
   return (
     <div className={`page ecran-${ecran}${final ? ' sans-mouvement' : ''}${reduit ? ' mouvement-reduit' : ''}`}>
       <header className="bandeau">
         <nav className="liens-bandeau" aria-label="Explications">
-          {lienMcr}
+          <button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mcr' }, e)}>{LIENS.mcr}</button>
           <button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'fonctionnement' }, e)}>{LIENS.fonctionnement}</button>
         </nav>
       </header>
       <main className="principal">
         <div className="visite">
           <div className="colonne-gauche">
-            <Fondu cle={`propos-${ecran}${ecran === 0 ? `-${ouv.etat}` : ''}`} sens={sens} className="colonne-propos">{propos}</Fondu>
-            {volet && (
-              <Volet
-                contenu={volet.contenu}
-                editeur={s.editeur}
-                choisirEditeur={(editeur) => setSession((x) => ({ ...x, editeur }))}
-                fermer={fermerVolet}
-              />
-            )}
+            <Fondu cle={`propos-${ecran}-${etat2}`} sens={sens} className="colonne-propos">{propos}</Fondu>
+            {volet && <Volet contenu={volet.contenu} fermer={fermerVolet} />}
           </div>
           <div className="colonne-scene">
-            <Scene
-              ecran={ecran}
-              ouverture={ouv}
-              session={s}
-              maj={maj}
-              annoncer={annoncer}
-              consultation={consultation}
-              consulterSources={consulterSources}
-              fermerConsultation={fermerConsultation}
-            />
+            <Scene ecran={ecran} session={s} maj={maj} />
             <div className="legende-ligne">
               {legende && (
                 <Fondu cle={legende} sens={1} className="legende-fondu">
@@ -418,21 +258,23 @@ export default function App() {
       </main>
       <footer className="pied">
         <Fil ecran={ecran} />
-        {/* Au premier écran, le bouton principal suffit : pas de commandes de navigation. */}
-        {ecran > 0 && <nav className="navigation" aria-label={NAV.nom}>
-          <Bouton variante="discret" aria-label={NAV.precedentAccessible} onClick={() => aller(ecran - 1)}>{NAV.precedent}</Bouton>
-          <Bouton
-            variante={fait ? 'primaire' : 'secondaire'}
-            className="suivant"
-            aria-label={libelleAvancer === NAV.suivant ? NAV.suivantAccessible : undefined}
-            onClick={() => (prologue ? lirePlainte() : aller(ecran + 1))}
-            disabled={ecran === NB_ETAPES - 1}
-          >
-            {libelleAvancer}
-          </Bouton>
-        </nav>}
+        <nav className="navigation" aria-label={NAV.nom}>
+          {ecran > 0 && ecran < 5 && (
+            <Bouton variante="discret" aria-label={NAV.retourAccessible} onClick={() => aller(ecran - 1)}>{NAV.retour}</Bouton>
+          )}
+          {action}
+        </nav>
       </footer>
       <div className="sr-only" aria-live="polite" aria-atomic="true" data-testid="annonce">{annonce}</div>
+    </div>
+  );
+}
+
+function Encadre({ titre, texte, vigilance }: { titre: string; texte: string; vigilance?: boolean }) {
+  return (
+    <div className={`encadre${vigilance ? ' encadre-vigilance' : ''}`}>
+      <p className="encadre-titre">{titre}</p>
+      <p>{texte}</p>
     </div>
   );
 }

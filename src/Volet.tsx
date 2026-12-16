@@ -1,27 +1,23 @@
 // Un seul volet latéral pour les trois usages : MCR, fonctionnement, mesure du temps gagné.
 // Il s'ouvre par-dessus la colonne gauche, ne masque jamais la feuille, retient le focus puis le rend.
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { AFFICHER_XPN, EDITEURS, FONCTIONNEMENT, MCR, MESURE_TEMPS, VOLET, type Editeur } from './donnees';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { FONCTIONNEMENT, MCR, MESURE_TEMPS, PLAINTE, VOLET } from './donnees';
 import { Bouton } from './primitives';
 
-export type ContenuVolet = { type: 'mcr'; paragraphe: number | null } | { type: 'fonctionnement' } | { type: 'mesure' };
+export type ContenuVolet = { type: 'mcr' } | { type: 'fonctionnement' } | { type: 'mesure' };
 
 interface Props {
   contenu: ContenuVolet;
-  editeur: Editeur;
-  choisirEditeur(e: Editeur): void;
   fermer(): void;
 }
 
-export function Volet({ contenu, editeur, choisirEditeur, fermer }: Props) {
+export function Volet({ contenu, fermer }: Props) {
   const ref = useRef<HTMLElement>(null);
-  const cible = useRef<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    (cible.current ?? el.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
-    cible.current?.scrollIntoView?.({ block: 'start' });
+    el.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }, [contenu]);
 
   useEffect(() => {
@@ -48,54 +44,45 @@ export function Volet({ contenu, editeur, choisirEditeur, fermer }: Props) {
     };
   }, [fermer]);
 
+  const [mode, setMode] = useState<'manuel' | 'auto'>('manuel');
   let titre = '';
   let corps: React.ReactNode = null;
   if (contenu.type === 'mcr') {
-    const intro = contenu.paragraphe === null;
-    titre = intro ? MCR.introTitre : MCR.titre;
+    titre = MCR.titre;
     corps = (
       <>
-        <p className="volet-intro">{MCR.intro}</p>
-        <p className="volet-chiffre">{MCR.pastilles}</p>
-        {MCR.paragraphes.map((p, i) => (
-          <section
-            key={p.titre}
-            className={`volet-paragraphe${contenu.paragraphe === i ? ' cible' : ''}`}
-            ref={(el) => { if (contenu.paragraphe === i) cible.current = el; }}
-            tabIndex={contenu.paragraphe === i ? -1 : undefined}
-            aria-labelledby={`mcr-${i}`}
-          >
-            <h3 id={`mcr-${i}`}>{p.titre}</h3>
-            <p>{p.texte}</p>
-          </section>
-        ))}
+        <p className="volet-intro">{MCR.texte}</p>
+        <p className="volet-chiffre">{MCR.usage}</p>
       </>
     );
   } else if (contenu.type === 'fonctionnement') {
     titre = FONCTIONNEMENT.titre;
+    const F = FONCTIONNEMENT;
     corps = (
       <>
-        <p className="volet-intro">{FONCTIONNEMENT.intro}</p>
         <dl className="volet-elements">
-          {FONCTIONNEMENT.elements.filter((e) => AFFICHER_XPN || !e.xpn).map((e) => (
-            <div key={e.nom}><dt>{e.nom}</dt><dd>{e.texte}</dd></div>
-          ))}
+          {F.elements.map((e) => <div key={e.nom}><dt>{e.nom}</dt><dd>{e.texte}</dd></div>)}
         </dl>
-        {AFFICHER_XPN && (
-          <div className="volet-selecteur" role="group" aria-label={FONCTIONNEMENT.selecteur}>
-            {(Object.keys(EDITEURS) as Editeur[]).map((k) => (
-              <Bouton key={k} aria-pressed={editeur === k} onClick={() => choisirEditeur(k)}>{EDITEURS[k]}</Bouton>
-            ))}
+        <p className="volet-mention">{F.mention}</p>
+        <section className="volet-comparaison" aria-labelledby="titre-comparaison">
+          <h3 id="titre-comparaison">{F.comparaisonTitre}</h3>
+          <div className="segments" role="group" aria-label={F.selecteur}>
+            <button type="button" className="segment" aria-pressed={mode === 'manuel'} onClick={() => setMode('manuel')}>{F.manuel}</button>
+            <button type="button" className="segment" aria-pressed={mode === 'auto'} onClick={() => setMode('auto')}>{F.auto}</button>
           </div>
-        )}
-        <p className="volet-mention">{FONCTIONNEMENT.mention}</p>
+          <dl className="mini-champs" data-testid="mini-champs">
+            {[['Identité', PLAINTE.identite], ['Date', PLAINTE.date], ['Lieu', PLAINTE.lieu]].map(([l, v]) => (
+              <div key={l}><dt>{l}</dt><dd>{mode === 'auto' ? v : <span className="a-recopier">{F.aRessaisir}</span>}</dd></div>
+            ))}
+          </dl>
+          <p className="volet-mode-texte" aria-live="polite">{mode === 'auto' ? F.texteAuto : F.texteManuel}</p>
+        </section>
       </>
     );
   } else {
     titre = MESURE_TEMPS.titre;
     corps = <p className="volet-intro">{MESURE_TEMPS.texte}</p>;
   }
-  if (contenu.type !== 'mcr') cible.current = null;
 
   return (
     <aside className="volet" ref={ref} role="dialog" aria-labelledby="volet-titre" data-testid="volet">

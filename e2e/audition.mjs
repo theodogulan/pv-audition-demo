@@ -50,8 +50,8 @@ async function etat(page, nom) {
   etats.push({ nom, ok: m.page <= 1 && m.largeur <= 1 && m.coupes.length === 0, detail: JSON.stringify({ page: m.page, largeur: m.largeur, coupes: m.coupes }) });
   await page.screenshot({ path: `captures/etats/${String(etats.length).padStart(2, '0')}-${nom}.png` });
 }
-const ACTIONS = ['Ouvrir le dossier d’audition', 'Comparer les deux extraits avec l’IA', 'Poser cette question à Camille',
-  'Demander un brouillon à l’IA', 'Afficher les propos de Camille', 'Ajouter ce passage au PV'];
+const ACTIONS = ['Ouvrir le dossier d’audition', 'Comparer les extraits avec l’IA', 'Poser cette question à Camille',
+  'Demander à l’IA de rédiger le passage', 'Vérifier le texte avec les sources', 'Ajouter ce passage au PV'];
 const bouton = (page, nom) => page.getByRole('button', { name: nom, exact: true });
 const hash = (page) => page.evaluate(() => location.hash);
 const passages = (page) => page.locator('[data-testid="passage-insere"]').count();
@@ -68,6 +68,7 @@ try {
   verifie('Aucun bouton « Étape suivante » ni « Suivant »', !(await page.getByRole('button', { name: /Étape suivante|^Suivant$/ }).count()));
   const etapesNoms = ['1-plainte', '2-audition', '3-point-a-preciser', '4-reponse', '5a-redaction', '5b-relecture', '6-bilan'];
   let a3Avant = false;
+  const lisible = [];
   for (let i = 0; i < ACTIONS.length; i++) {
     await etat(page, etapesNoms[i]);
     if (i <= 2) a3Avant ||= await A3visible(page);
@@ -80,15 +81,37 @@ try {
         await page.keyboard.press('Escape'); await pause(200);
       }
     }
+    if (i === 2 || i === 3) {
+      // Étapes 3 et 4 : la question et la réponse se lisent sans chercher dans la marge.
+      lisible.push(await page.evaluate(([bloc, texte]) => {
+        const el = document.querySelector(bloc);
+        const t = document.querySelector(texte);
+        if (!el || !t) return false;
+        const r = el.getBoundingClientRect();
+        return r.width >= 320 && r.bottom <= window.innerHeight && parseFloat(getComputedStyle(t).fontSize) >= 15;
+      }, i === 2 ? ['.question-ia', '.question-ia-texte'] : ['.reponse-camille', '.reponse-texte']));
+    }
+    if (i === 4) {
+      // Relecture : pas de titres superposés pendant le changement d'état, focus sur l'ajout, sources annoncées.
+      await bouton(page, ACTIONS[i]).click();
+      const h1s = [];
+      for (let t = 0; t < 6; t++) { h1s.push(await page.evaluate(() => [...document.querySelectorAll('h1')].filter((h) => Number(getComputedStyle(h.closest('.fondu-sortant, .fondu-entrant') ?? h).opacity) > 0.05).length)); await pause(40); }
+      await pause(500);
+      const focus = await page.evaluate(() => document.activeElement?.textContent);
+      const annonce = await page.getByTestId('annonce').innerText();
+      verifie('4 Relecture : un seul titre à la fois, focus sur « Ajouter ce passage au PV », arrivée des sources annoncée', h1s.every((n) => n <= 1) && focus === 'Ajouter ce passage au PV' && annonce.includes('sources'), JSON.stringify({ h1s, focus, annonce }));
+      continue;
+    }
     await bouton(page, ACTIONS[i]).click();
-    await pause(i === 2 ? 2400 : 1200);
+    await pause(i === 2 ? 1600 : 1200);
   }
+  verifie('2 Étapes 3 et 4 : question et réponse lisibles sans chercher dans la marge, à 1366 x 768', lisible.length === 2 && lisible.every(Boolean), JSON.stringify(lisible));
   await etat(page, etapesNoms[6]);
   const js = readdirSync('dist/assets').filter((f) => f.endsWith('.js')).map((f) => readFileSync(`dist/assets/${f}`, 'utf8')).join('');
-  verifie('2 Réponse complémentaire absente avant la question : page, volets, code publié', !a3Avant && A3_EXTRAITS.every((t) => !js.includes(t)) && !js.includes('pour la dernière fois à'));
+  verifie('1 Réponse complémentaire absente avant la question : page, volets, code publié', !a3Avant && A3_EXTRAITS.every((t) => !js.includes(t)) && !js.includes('voyait encore') && !js.includes('pour la dernière fois le'));
   verifie('1 Six clics principaux : un passage dans le PV, bilan atteint', (await hash(page)) === '#ecran-5' && (await passages(page)) === 1);
   const insere = (await page.getByTestId('passage-insere').innerText()).replace(/ /g, ' ');
-  verifie('3 Le brouillon ne présente aucune heure comme celle du vol', /vu son vélo pour la dernière fois à 18 h 30/.test(insere) && !/vol(é)? (a eu lieu )?à 18 h 30/i.test(insere), insere);
+  verifie('3 Le passage ne présente pas 18 h 30 comme l’heure certaine du vol', /vu son vélo pour la dernière fois le 17 juin à 18 h 30/.test(insere) && !/vol(é)? (a eu lieu )?à 18 h 30/i.test(insere), insere);
   await bouton(page, 'Relire les sources').click();
   await etat(page, '6-relire-sources');
   verifie('Bilan : « Relire les sources » montre les trois extraits sans réécrire le passage',
@@ -101,29 +124,29 @@ try {
   await bouton(page, 'Revenir au passage').click(); await pause(600);
   await etat(page, '5-retour-depuis-bilan');
   await bouton(page, 'Ajouter ce passage au PV').click(); await pause(600);
-  verifie('6 Revenir au brouillon puis l’insérer à nouveau : un seul passage', (await passages(page)) === 1);
+  verifie('3 Retour depuis le bilan puis nouvelle insertion : un seul passage', (await passages(page)) === 1);
 
   // ===== 5 : modifier, revenir aux extraits, reprendre ; saisie vide =====
   await bouton(page, 'Revenir au passage').click(); await pause(500);
-  await bouton(page, 'Modifier ou rédiger moi-même').click();
+  await bouton(page, 'Modifier le texte').click();
   const champ = page.getByTestId('champ-passage');
   await champ.fill('');
   await etat(page, '5-saisie-vide');
   const bloque = await bouton(page, 'Ajouter ce passage au PV').isDisabled();
   await champ.fill('Le 17 juin, Camille Moreau a vu son vélo vers 18 h 30. Elle a constaté sa disparition à 19 h.');
   await page.getByRole('button', { name: 'Revenir à l’étape précédente' }).click(); await pause(500);
-  await bouton(page, 'Demander un brouillon à l’IA').click(); await pause(600);
+  await bouton(page, 'Demander à l’IA de rédiger le passage').click(); await pause(600);
   const garde = (await champ.inputValue()).startsWith('Le 17 juin, Camille Moreau a vu son vélo vers');
   await etat(page, '5-saisie-libre');
   await bouton(page, 'Ajouter ce passage au PV').click(); await pause(600);
-  const propre = (await page.getByTestId('contributions').innerText()).includes('rédigé votre propre version');
-  verifie('5 Saisie vide bloquée, texte intact après retour, bilan « votre propre version »', bloque && garde && propre && (await passages(page)) === 1);
+  const propre = (await page.getByTestId('contributions').innerText()).includes('corrigé le passage avant de l’ajouter au PV') && (await page.getByText('Modifié par l’enquêteur').count()) === 1;
+  verifie('3 Variante modifiée : saisie vide bloquée, texte intact après retour, « Modifié par l’enquêteur » et bilan adapté', bloque && garde && propre && (await passages(page)) === 1);
 
   // ===== 7 : recommencer =====
   await bouton(page, 'Recommencer la démonstration').click(); await pause(600);
   await page.evaluate(() => { location.hash = '#ecran-5'; });
   await pause(300);
-  verifie('7 Recommencer : tout disparaît, le bilan n’est plus accessible', (await hash(page)) === '#ecran-0' && !(await A3visible(page)));
+  verifie('Recommencer : tout disparaît, le bilan n’est plus accessible', (await hash(page)) === '#ecran-0' && !(await A3visible(page)));
   await ctx.close();
 
   // ===== 4 : accès direct par l'adresse, le clavier, la progression =====
@@ -138,7 +161,7 @@ try {
   await d.keyboard.press('ArrowRight'); await pause(300);
   const h3 = await hash(d);
   const liensFil = await d.locator('.fil a, .fil button').count();
-  verifie('4 Accès direct au bilan ramené au premier prérequis (adresse, clavier, progression sans lien)', h1 === '#ecran-0' && h2 === '#ecran-1' && h3 === '#ecran-1' && liensFil === 0, `${h1} ${h2} ${h3} ${liensFil}`);
+  verifie('Accès direct au bilan ramené au premier prérequis (adresse, clavier, progression sans lien)', h1 === '#ecran-0' && h2 === '#ecran-1' && h3 === '#ecran-1' && liensFil === 0, `${h1} ${h2} ${h3} ${liensFil}`);
   await dc.close();
 
   // ===== Mode capture =====
@@ -175,7 +198,7 @@ try {
     await k.keyboard.press('Enter'); await pause(700);
     clavier &&= await k.evaluate(() => document.activeElement?.tagName === 'H1' || document.activeElement?.tagName === 'BUTTON');
   }
-  verifie('8 Clavier : six actions au clavier, focus sur le titre à chaque étape', clavier && (await hash(k)) === '#ecran-5');
+  verifie('5 Clavier : six actions au clavier, focus sur le titre ou une commande à chaque étape', clavier && (await hash(k)) === '#ecran-5');
   const polices = await k.evaluate(() => [document.fonts.check('600 40px "Bricolage Grotesque Variable"'), document.fonts.check('17px "Source Serif 4 Variable"'), document.fonts.check('italic 17px "Source Serif 4 Variable"')]);
   verifie('Polices embarquées chargées', polices.every(Boolean), JSON.stringify(polices));
   await kc.close();
@@ -190,16 +213,32 @@ try {
     return [y('h1'), y('.recit'), y('.feuille')];
   });
   let mobile = ordre[0] < ordre[1] && ordre[1] < ordre[2];
-  for (const a of ACTIONS) {
+  for (const [i, a] of ACTIONS.entries()) {
     const b = bouton(m, a);
-    const visible = await b.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
-    mobile &&= visible;
+    if (i === 2) {
+      // Étape 3 sur mobile : la consigne, les extraits, puis le bouton.
+      const ys = await m.evaluate(() => [document.querySelector('.recit'), document.querySelector('[data-source="A1"]'), document.querySelector('.question-ia .bouton')].map((e) => e?.getBoundingClientRect().top ?? -1));
+      mobile &&= ys[0] < ys[1] && ys[1] < ys[2];
+      await b.scrollIntoViewIfNeeded();
+    } else {
+      mobile &&= await b.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+    }
     await b.tap(); await pause(900);
   }
   await m.screenshot({ path: 'captures/mobile-bilan.png', fullPage: true });
-  verifie('8 Mobile : titre, consigne puis document ; action toujours visible ; bilan atteint', mobile && (await hash(m)) === '#ecran-5'
+  verifie('2 Mobile : titre, consigne puis document ; à l’étape 3, extraits puis bouton ; bilan atteint', mobile && (await hash(m)) === '#ecran-5'
     && await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), JSON.stringify(ordre));
   await mc.close();
+
+  // ===== 5 : réduction des mouvements =====
+  const rc = await nav.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+  const r = await rc.newPage();
+  surveiller(r);
+  await r.goto(RACINE); await pause(150);
+  const plainteImmediate = await r.evaluate(() => [...document.querySelectorAll('.citation-plainte .lettre')].every((l) => getComputedStyle(l).opacity === '1'));
+  for (const a of ACTIONS) { await bouton(r, a).click(); await pause(150); }
+  verifie('5 Mouvement réduit : tout s’affiche sans animation, parcours complet', plainteImmediate && (await hash(r)) === '#ecran-5');
+  await rc.close();
 
   // ===== Synthèse =====
   const ko = etats.filter((e) => !e.ok);

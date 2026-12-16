@@ -2,8 +2,9 @@
 // et ne sont décodés qu'après la question. Simple masquage, pas un chiffrement.
 const MASQUES = {
   A3: 'LqDDbCBlcm9jbmUgdGlhdKnDIG9sqcN2IG5vTSAucmVub2hwqcNsqcN0IGVpdHJvcyBzaXVzIGVqICwwMyBoIDgxIIDD',
-  titreReponse: 'oMNsIGVyb2NuZSB0aWF0qcMgb2ypw3YgZWwgLDAzIGggODEggMM=',
-  proposition: 'Lm5vaXRpcmFwc2lkIGFzIKnDdGF0c25vYyBhIGVsbGUgLGxpYXZhcnQgdWQgdG5hdHJvcyBuZSAsaCA5MSCAwyAuc2x1ZWxsaVQgc2VkIGVjYWxwICwwMyBoIDgxIKDDIHNpb2YgZXKow2lucmVkIGFsIHJ1b3Agb2ypw3Ygbm9zIHV2IHJpb3ZhIGV1cWlkbmkgdWFlcm9NIGVsbGltYUMgLG5pdWogNzEgZUw=',
+  constat1830: 'LqDDbCBlcm9jbmUgdGlhdKnDIG9sqcN2IGVM',
+  proposition: 'LnVyYXBzaWQgdGlhdmEgbGmZgOJ1cSCpw3RhdHNub2MgYSBlbGxlICxsaWF2YXJ0IHVkIHRuYXRyb3MgbmUgLGggOTEggMMgLnNsdWVsbGlUIHNlZCBlY2FscCAsMDMgaCA4MSCgwyBuaXVqIDcxIGVsIHNpb2YgZXKow2lucmVkIGFsIHJ1b3Agb2ypw3Ygbm9zIHV2IHJpb3ZhIGV1cWlkbmkgdWFlcm9NIGVsbGltYUM=',
+  relecture: 'LmVzbm9wqcNyIGVyqMNpbnJlZCBhcyB0aWFyaWRlcnRub2MgZXJ1ZWggZXR0ZWMgoMMgdWVpbCB1ZSBhIGxvdiBlbCBldXEgZXJpcmOJwyAub2ypw3Ygbm9zIGVyb2NuZSB0aWF5b3YgZWxsaW1hQyAsMDMgaCA4MSCAww==',
 } as const;
 
 export type CleSecrete = keyof typeof MASQUES;

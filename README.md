@@ -2,17 +2,17 @@
 
 Démonstration de Theodo, inspirée de MIrAI Compte Rendu. Le visiteur mène l’audition fictive de Camille Moreau et rédige, avec une IA simulée, le passage sur les circonstances du vol de son vélo.
 
-Spécification : `docs/parcours-guide.md`.
+Spécification : `docs/parcours-guide.md`, révisée par `docs/audit-editorial.md`.
 
 ## Les six étapes, une action principale chacune
 
 | Étape | Adresse | Action principale |
 | --- | --- | --- |
 | 1. La plainte | `#ecran-0` | Ouvrir le dossier d’audition |
-| 2. L’audition | `#ecran-1` | Comparer les deux extraits avec l’IA |
-| 3. Le point à préciser | `#ecran-2` | Poser cette question à Camille |
-| 4. La réponse | `#ecran-3` | Demander un brouillon à l’IA |
-| 5. La rédaction | `#ecran-4` | Afficher les propos de Camille, puis Ajouter ce passage au PV |
+| 2. L’audition | `#ecran-1` | Comparer les extraits avec l’IA |
+| 3. Le point à préciser | `#ecran-2` | Poser cette question à Camille (sous la question) |
+| 4. La réponse | `#ecran-3` | Demander à l’IA de rédiger le passage |
+| 5. La rédaction | `#ecran-4` | Vérifier le texte avec les sources, puis Ajouter ce passage au PV |
 | 6. Le bilan | `#ecran-5` | Revenir au passage ou Recommencer la démonstration |
 
 Il n’y a pas de bouton « Étape suivante ». Un accès direct à une étape dont l’action précédente n’est pas faite (adresse, clavier) ramène à la première action manquante.

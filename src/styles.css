@@ -504,3 +504,40 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .volet-benefices strong { font-weight: 600; background: linear-gradient(transparent 62%, var(--accent-pale) 62%); }
 .lien-volet { display: inline-block; margin-top: 2px; }
 .contributions .exemple { position: static; display: block; }
+
+/* ---------- Audit éditorial ---------- */
+/* Les titres ne se superposent pas : l'ancien texte s'efface avant que le nouveau n'apparaisse. */
+.colonne-propos .fondu-sortant { animation-duration: 130ms; }
+.colonne-propos .fondu-entrant { animation-duration: 220ms; animation-delay: 120ms; }
+
+/* Feuille : provenance de l'en-tête, repères de relecture */
+.mention-entete { margin: 2px 0 0; font-family: var(--f-theodo); font-size: 11.5px; font-weight: 500; color: var(--douce); }
+.feuille.resserree .feuille-corps { padding-right: 24px; }
+.marque-discrete { text-decoration: underline dotted #9aa4b8; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.fragment-horaire { white-space: nowrap; }
+.fragment-surligne { background: var(--surligneur); border-radius: 0.28em 0.55em 0.32em 0.5em / 0.55em 0.3em 0.5em 0.35em; }
+.repere-num { display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; margin: 0 2px 0 3px; border-radius: 50%; background: var(--encre); color: #fff; font-family: var(--f-theodo); font-style: normal; font-size: 0.68em; font-weight: 650; vertical-align: 0.35em; line-height: 1; }
+.source figcaption .repere-num { margin: 0 6px 0 0; font-size: 11px; vertical-align: 1px; }
+.etiquette-modifie { display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid var(--filet); border-radius: 10px; font-family: var(--f-theodo); font-size: 11px; font-weight: 600; font-style: normal; color: var(--encre); }
+.etiquette-modifie.seule { margin: 6px 0 0; }
+
+/* Étape 3 : la question suggérée, et son bouton dans son prolongement */
+.question-ia { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 6px; padding: 14px 16px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 6px; }
+.question-ia-titre { font-size: 13px; font-weight: 650; color: var(--douce); }
+.question-ia-texte { font-family: var(--f-acte); font-style: italic; font-size: calc(var(--t-acte) + 1px); line-height: 1.5; }
+
+/* Étape 4 : la réponse de Camille, puis ce qu'elle a constaté */
+.reponse-camille { padding: 14px 16px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 6px; }
+.reponse-qui { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.reponse-texte { font-family: var(--f-acte); font-style: italic; font-size: calc(var(--t-acte) + 1px); line-height: 1.55; }
+.constat { padding: 4px 2px; }
+.constat-titre { margin-bottom: 6px; font-size: 13px; font-weight: 650; color: var(--douce); }
+.constat dl div { display: grid; grid-template-columns: 4.6em 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--filet); font-size: 15.5px; }
+.constat dt { font-weight: 650; }
+.constat-inconnue { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--filet); font-size: 15px; font-weight: 600; }
+
+/* Volets */
+.volet-avertissement { margin-bottom: 14px; padding: 10px 12px; background: var(--fond); border-radius: 4px; font-size: 14.5px; font-weight: 500; }
+.volet-paragraphes p + p, .volet-benefices p + p { margin-top: 0.9em; }
+.volet-usage { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--filet); }
+.volet-usage h3 { margin-bottom: 4px; font-size: 14px; color: var(--douce); }

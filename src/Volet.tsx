@@ -1,6 +1,6 @@
 // Un seul volet latéral pour les trois usages : MCR, fonctionnement, bénéfices pour le policier et la victime.
 // Il s'ouvre par-dessus la colonne gauche, ne masque jamais la feuille, retient le focus puis le rend.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FONCTIONNEMENT, MCR, MESURE_TEMPS, PLAINTE, VOLET } from './donnees';
 import { Bouton } from './primitives';
 
@@ -51,8 +51,11 @@ export function Volet({ contenu, fermer }: Props) {
     titre = MCR.titre;
     corps = (
       <>
-        <p className="volet-intro">{MCR.texte}</p>
-        <p className="volet-chiffre">{MCR.usage}</p>
+        <div className="volet-paragraphes">{MCR.paragraphes.map((p) => <p key={p}>{p}</p>)}</div>
+        <section className="volet-usage" aria-labelledby="titre-usage">
+          <h3 id="titre-usage">{MCR.usageTitre}</h3>
+          <p>{MCR.usage}</p>
+        </section>
       </>
     );
   } else if (contenu.type === 'fonctionnement') {
@@ -60,10 +63,10 @@ export function Volet({ contenu, fermer }: Props) {
     const F = FONCTIONNEMENT;
     corps = (
       <>
+        <p className="volet-avertissement">{F.avertissement}</p>
         <dl className="volet-elements">
           {F.elements.map((e) => <div key={e.nom}><dt>{e.nom}</dt><dd>{e.texte}</dd></div>)}
         </dl>
-        <p className="volet-mention">{F.mention}</p>
         <section className="volet-comparaison" aria-labelledby="titre-comparaison">
           <h3 id="titre-comparaison">{F.comparaisonTitre}</h3>
           <div className="segments" role="group" aria-label={F.selecteur}>
@@ -83,9 +86,7 @@ export function Volet({ contenu, fermer }: Props) {
     titre = MESURE_TEMPS.titre;
     corps = (
       <div className="volet-benefices" data-testid="benefices">
-        {MESURE_TEMPS.paragraphes.map((p, i) => (
-          <p key={i}>{p.map((seg, j) => (seg.fort ? <strong key={j}>{seg.t}</strong> : <Fragment key={j}>{seg.t}</Fragment>))}</p>
-        ))}
+        {MESURE_TEMPS.paragraphes.map((p) => <p key={p}>{p}</p>)}
       </div>
     );
   }

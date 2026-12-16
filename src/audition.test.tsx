@@ -39,13 +39,14 @@ describe('la session', () => {
   });
   it('la proposition conserve les deux horaires sans présenter d’heure comme celle du vol', () => {
     const p = proposition();
-    expect(p).toContain('vu son vélo pour la dernière fois à 18 h 30');
+    expect(p).toContain('vu son vélo pour la dernière fois le 17 juin à 18 h 30');
     expect(p).toContain('À 19 h');
     expect(p).not.toMatch(/vol(é)? (a eu lieu )?à 18 h 30/);
+    expect(p.startsWith('Le 17 juin')).toBe(false);
   });
   it('les textes qui révèlent la réponse ne figurent pas en clair dans les données', () => {
     const tout = JSON.stringify(donnees);
-    for (const mot of ['encore là', 'téléphoner', 'pour la dernière fois à']) expect(tout).not.toContain(mot);
+    for (const mot of ['encore là', 'téléphoner', 'voyait encore', 'pour la dernière fois le']) expect(tout).not.toContain(mot);
   });
 });
 
@@ -79,8 +80,16 @@ describe('le parcours', () => {
     await user.click(btn('Fermer'));
     expect(screen.getByTestId('question-suggeree').textContent).toContain(ECRAN2.question);
     await user.click(btn(ECRAN2.action));
-    expect(titre()).toBe('À 18 h 30, le vélo était encore là');
-    expect(screen.getByTestId('source-A3').getAttribute('aria-label')).toBe(`« ${reveler('A3')} »`);
+    expect(titre()).toBe(ECRAN3.titre);
+    expect(sansInsecables(screen.getByTestId('source-A3').textContent)).toBe(`« ${reveler('A3')} »`);
+    const constat = sansInsecables(screen.getByTestId('constat').textContent);
+    expect(constat).toContain('18 h 30Le vélo était encore là.');
+    expect(constat).toContain('19 hLe vélo avait disparu.');
+    expect(constat).toContain('L’heure exacte du vol reste inconnue.');
+    // La plainte reste accessible, sans être modifiée.
+    expect(document.querySelector('[data-source="A1"]')).toBeNull();
+    await user.click(btn(ECRAN3.relirePlainte));
+    expect(screen.getByTestId('source-A1').textContent).toContain('Vol de mon vélo vers');
   });
 
   it('Recette 3 : la comparaison conserve « vers » et donne le sens des deux horaires', async () => {
@@ -88,8 +97,13 @@ describe('le parcours', () => {
     await user.click(btn(ECRAN0.action));
     await user.click(btn(ECRAN1.action));
     const col = sansInsecables(screen.getByTestId('colonne').textContent);
-    expect(col).toContain('« vers 18 h 30 » : Heure estimée du vol');
-    expect(col).toContain('« 19 h » : Heure du constat');
+    expect(col).toContain('vers 18 h 30');
+    expect(col).toContain('Heure estimée du vol');
+    expect(col).toContain('Heure du constat');
+    expect(col).not.toContain('« vers 18 h 30 » :');
+    // Une seule question, adressée à Camille, et le bouton dans son prolongement.
+    expect(col.match(/vu votre vélo pour la dernière fois/g)).toHaveLength(1);
+    expect(screen.getByTestId('colonne').querySelector('button')?.textContent).toBe(ECRAN2.action);
   });
 
   it('Recette 4 : un accès direct ramène à la première action manquante', async () => {
@@ -121,7 +135,8 @@ describe('le parcours', () => {
     await user.type(screen.getByTestId('champ-passage'), 'Ma version du passage.');
     await user.click(btn(ECRAN4.action2));
     expect(passageInsere()[0].textContent).toBe('Ma version du passage.');
-    expect(screen.getByTestId('contributions').textContent).toContain('rédigé votre propre version');
+    expect(screen.getByTestId('contributions').textContent).toContain(ECRAN5.vousPropre[1]);
+    expect(screen.getByText(ECRAN4.modifie)).toBeTruthy();
   });
 
   it('Recette 6 : revenir au passage puis l’insérer à nouveau laisse un seul passage', async () => {
@@ -153,6 +168,7 @@ describe('le parcours', () => {
     const user = monter('/');
     const lien = btn('Comprendre le fonctionnement');
     await user.click(lien);
+    expect(screen.getByTestId('volet').textContent).toContain('Aucun logiciel du ministère n’est connecté.');
     expect(screen.getByTestId('mini-champs').textContent).toContain('À ressaisir');
     await user.click(btn('Remplissage automatique'));
     expect(screen.getByTestId('mini-champs').textContent).toContain('Camille Moreau, victime');
@@ -161,13 +177,11 @@ describe('le parcours', () => {
     await waitFor(() => expect(document.activeElement).toBe(lien));
   });
 
-  it('bilan : le volet des bénéfices remplace le protocole de mesure', async () => {
+  it('bilan : le volet « Pendant et après l’audition » remplace le protocole de mesure', async () => {
     const user = monter('/?etat=final#ecran-5');
     await user.click(btn('Quels bénéfices pour le policier et la victime ?'));
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Plus de temps pour écouter et accompagner la victime');
-    const v = screen.getByTestId('benefices');
-    expect(v.querySelectorAll('p')).toHaveLength(3);
-    expect([...v.querySelectorAll('strong')].map((e) => e.textContent)).toEqual(['davantage de temps à l’échange avec la victime', 'améliorer la qualité de l’accueil des citoyens']);
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Pendant et après l’audition');
+    expect(screen.getByTestId('benefices').querySelectorAll('p')).toHaveLength(2);
     expect(screen.getByTestId('volet').textContent).not.toContain('Chronométrer');
     await user.click(btn('Fermer'));
     expect(screen.queryByTestId('volet')).toBeNull();

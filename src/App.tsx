@@ -142,9 +142,14 @@ export default function App() {
   };
   const ouvrirDossier = () => faire((x) => ({ ...x, dossier: true }), 1);
   const comparer = () => faire((x) => ({ ...x, compare: true }), 2, ECRAN1.annonce);
-  const poser = () => faire((x) => ({ ...x, question: true }), 3, `${ECRAN3.camille} : ${reveler('A3')}`);
+  const poser = () => faire((x) => ({ ...x, question: true }), 3, `${ECRAN3.reponseTitre} : ${reveler('A3')}`);
   const demanderBrouillon = () => faire((x) => ({ ...x, brouillon: true, texte: x.texte || proposition() }), 4);
-  const afficherPropos = () => faire((x) => ({ ...x, sourcesVues: true }), null, ECRAN4.annonce);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const afficherPropos = () => {
+    faire((x) => ({ ...x, sourcesVues: true }), null, ECRAN4.annonce);
+    // Le focus reste sur une commande pertinente : l'ajout du passage, au même endroit.
+    window.setTimeout(() => actionRef.current?.focus(), 60);
+  };
   const ajouter = () => faire(inserer, 5, ECRAN5.annonce);
   const revenirPassage = () => faire((x) => ({ ...x, sourcesVues: true, relireSources: false, texte: x.insere ?? x.texte }), 4);
   const recommencer = () => {
@@ -158,9 +163,10 @@ export default function App() {
 
   // ---- Colonne gauche ----
   const etat2 = ecran === 4 && s.sourcesVues;
-  const titre = [ECRAN0.titre, ECRAN1.titre, ECRAN2.titre, s.question ? reveler('titreReponse') : '', etat2 ? ECRAN4.titre2 : ECRAN4.titre, ECRAN5.titre][ecran];
+  const titre = [ECRAN0.titre, ECRAN1.titre, ECRAN2.titre, ECRAN3.titre, etat2 ? ECRAN4.titre2 : ECRAN4.titre, ECRAN5.titre][ecran];
   let texte: ReactNode = null;
   let encadre: ReactNode = null;
+  const paragraphes = (ps: string[]) => <div className="recit">{ps.map((p) => <p key={p}>{insecable(p)}</p>)}</div>;
   if (ecran === 0) {
     texte = (
       <div className="recit recit-portrait">
@@ -169,17 +175,15 @@ export default function App() {
       </div>
     );
   } else if (ecran === 1) {
-    texte = <div className="recit">{ECRAN1.texte.map((p) => <p key={p}>{p}</p>)}</div>;
+    texte = paragraphes(ECRAN1.texte);
   } else if (ecran === 2) {
-    texte = <p className="recit">{ECRAN2.texte}</p>;
+    texte = paragraphes(ECRAN2.texte);
   } else if (ecran === 3) {
-    texte = <p className="recit">{ECRAN3.texte}</p>;
-    encadre = <Encadre titre={ECRAN3.conserverTitre} texte={ECRAN3.conserver} />;
+    texte = paragraphes([ECRAN3.texte]);
   } else if (ecran === 4) {
-    texte = <p className="recit">{etat2 ? ECRAN4.texte2 : ECRAN4.texte}</p>;
-    encadre = <Encadre titre={ECRAN4.vigilanceTitre} texte={insecable(ECRAN4.vigilance)} vigilance />;
+    texte = paragraphes(etat2 ? [reveler('relecture'), ECRAN4.texte2] : ECRAN4.texte);
   } else {
-    texte = <p className="recit">{ECRAN5.texte}</p>;
+    texte = paragraphes(ECRAN5.texte);
     encadre = (
       <button type="button" className="lien lien-volet" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mesure' }, e)}>{LIENS.mesure}</button>
     );
@@ -200,7 +204,6 @@ export default function App() {
   let commandes: ReactNode = null;
   if (etat2) {
     if (!s.edition) {
-      legende = s.texte === proposition() ? ECRAN4.sourcesLiees : '';
       commandes = <Bouton variante="discret" className="lien-bouton" onClick={() => maj((x) => ({ ...x, edition: true }))}>{ECRAN4.modifier}</Bouton>;
     } else {
       legende = s.texte.trim() ? '' : ECRAN4.vide;
@@ -210,6 +213,12 @@ export default function App() {
         </Bouton>
       );
     }
+  } else if (ecran === 3) {
+    commandes = (
+      <Bouton variante="discret" className="lien-bouton" aria-expanded={s.plainteVisible} onClick={() => maj((x) => ({ ...x, plainteVisible: !x.plainteVisible }))}>
+        {s.plainteVisible ? ECRAN3.masquerPlainte : ECRAN3.relirePlainte}
+      </Bouton>
+    );
   } else if (ecran === 5) {
     commandes = (
       <Bouton variante="discret" className="lien-bouton" onClick={() => maj((x) => ({ ...x, relireSources: !x.relireSources }))}>
@@ -222,11 +231,11 @@ export default function App() {
   let action: ReactNode = null;
   if (ecran === 0) action = <Bouton variante="primaire" className="action" onClick={ouvrirDossier}>{ECRAN0.action}</Bouton>;
   else if (ecran === 1) action = <Bouton variante="primaire" className="action" onClick={comparer}>{ECRAN1.action}</Bouton>;
-  else if (ecran === 2) action = <Bouton variante="primaire" className="action" onClick={poser}>{ECRAN2.action}</Bouton>;
+  // Étape 3 : le bouton est dans le prolongement de la question, à droite.
   else if (ecran === 3) action = <Bouton variante="primaire" className="action" onClick={demanderBrouillon}>{ECRAN3.action}</Bouton>;
   else if (ecran === 4 && !etat2) action = <Bouton variante="primaire" className="action" onClick={afficherPropos}>{ECRAN4.action}</Bouton>;
-  else if (ecran === 4) action = <Bouton variante="primaire" className="action" onClick={ajouter} disabled={!s.texte.trim()}>{ECRAN4.action2}</Bouton>;
-  else action = (
+  else if (ecran === 4) action = <Bouton ref={actionRef} variante="primaire" className="action" onClick={ajouter} disabled={!s.texte.trim()}>{ECRAN4.action2}</Bouton>;
+  else if (ecran === 5) action = (
     <>
       <Bouton className="action-secondaire" onClick={revenirPassage}>{ECRAN5.revenir}</Bouton>
       <Bouton variante="primaire" className="action" onClick={recommencer}>{ECRAN5.recommencer}</Bouton>
@@ -244,11 +253,11 @@ export default function App() {
       <main className="principal">
         <div className="visite">
           <div className="colonne-gauche">
-            <Fondu cle={`propos-${ecran}-${etat2}`} sens={sens} className="colonne-propos">{propos}</Fondu>
+            <Fondu cle={`propos-${ecran}`} sens={sens} className="colonne-propos">{propos}</Fondu>
             {volet && <Volet contenu={volet.contenu} fermer={fermerVolet} />}
           </div>
           <div className="colonne-scene">
-            <Scene ecran={ecran} session={s} maj={maj} />
+            <Scene ecran={ecran} session={s} maj={maj} poser={poser} />
             <div className="legende-ligne">
               {legende && (
                 <Fondu cle={legende} sens={1} className="legende-fondu">
@@ -270,15 +279,6 @@ export default function App() {
         </nav>
       </footer>
       <div className="sr-only" aria-live="polite" aria-atomic="true" data-testid="annonce">{annonce}</div>
-    </div>
-  );
-}
-
-function Encadre({ titre, texte, vigilance }: { titre: string; texte: string; vigilance?: boolean }) {
-  return (
-    <div className={`encadre${vigilance ? ' encadre-vigilance' : ''}`}>
-      <p className="encadre-titre">{titre}</p>
-      <p>{texte}</p>
     </div>
   );
 }

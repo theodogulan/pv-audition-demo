@@ -20,6 +20,8 @@ export interface Session {
   insere: string | null;
   /** Bilan : les trois extraits sont affichés à la place des contributions. */
   relireSources: boolean;
+  /** Écran 4 : la plainte initiale est affichée sous la réponse. */
+  plainteVisible: boolean;
   /** Mode capture : parcours type, signalé comme exemple. */
   exemple: boolean;
 }
@@ -34,6 +36,7 @@ export const sessionInitiale = (): Session => ({
   texte: '',
   insere: null,
   relireSources: false,
+  plainteVisible: false,
   exemple: false,
 });
 
@@ -51,6 +54,8 @@ export const inserer = (s: Session): Session => {
   return { ...s, insere: texte, edition: false, relireSources: false };
 };
 
+/** Le texte préparé a-t-il été modifié par l'enquêteur ? */
+export const texteModifie = (s: Session): boolean => s.brouillon && s.texte.trim() !== proposition();
 /** Le texte inséré diffère-t-il de la proposition de l'IA ? */
 export const versionPropre = (s: Session): boolean => s.insere !== null && s.insere !== proposition();
 

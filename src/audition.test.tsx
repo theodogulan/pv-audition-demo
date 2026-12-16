@@ -70,7 +70,7 @@ describe('le parcours, selon la grille de recette', () => {
     expect([...cas.querySelectorAll('strong')].map((e) => e.textContent)).toEqual(['Camille Moreau', 'le vol de son vélo']);
     expect(cas.textContent).toContain('un personnage fictif qui a déposé plainte en ligne');
     expect(screen.queryByTestId('plainte')).toBeNull();
-    expect(document.querySelector('.navigation .suivant')?.textContent).toBe('Découvrir le prototype');
+    expect(document.querySelector('.navigation')).toBeNull();
     await user.click(screen.getAllByRole('button', { name: 'Découvrir le prototype' })[0]);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Vous recevez Camille Moreau en audition');
     expect(screen.getByTestId('plainte').getAttribute('aria-label')).toBe('« Vol de mon vélo vers 18 h 30. »');

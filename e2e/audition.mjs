@@ -100,7 +100,8 @@ try {
     return !document.querySelector('.bandeau').innerText.includes('service de l’État') && b.height > 0 && b.bottom <= h.top && b.bottom <= f.top;
   });
   const arbre1 = await page.locator('body').ariaSnapshot();
-  const t23a = await t23() && arbre1.includes(`heading "${QUESTION}"`) && !arbre1.includes('Informations de la plainte');
+  const sansNav = !(await page.locator('.navigation').count());
+  const t23a = sansNav && await t23() && arbre1.includes(`heading "${QUESTION}"`) && !arbre1.includes('Informations de la plainte');
   await bouton(page, LIRE).first().click();
   await pause(150);
   const r20b = await premier(page);
@@ -108,6 +109,7 @@ try {
     && r20b.citationComplete && r20b.commencer > 0.99, JSON.stringify([r20, r20b]));
   await etat(page, 'etape1');
   const arbre2 = await page.locator('body').ariaSnapshot();
+  verifie('Premier écran : ni « Précédent » ni commande d’avancement en bas, dans ses deux états', !(await page.locator('.navigation').count()));
   verifie('T23 Bandeau sans mention, sans masquer titre ni feuille, question en un seul titre, fiche de l’étape 2 absente', t23a && await t23() && !arbre2.includes('Informations de la plainte'));
   const html0 = await page.content();
   verifie('A3 absente du code de la page avant la question', !html0.includes(A3_EXTRAIT) && !html0.includes('encore là'));
@@ -355,21 +357,20 @@ try {
 
   // ===== Poursuivre sans attendre la fin de l'animation =====
   const essais = [];
-  for (const geste of ['bouton principal', 'commande d’avancement', 'flèche droite']) {
+  for (const geste of ['bouton principal', 'flèche droite']) {
     const ic = await nav.newContext({ viewport: { width: 1366, height: 768 } });
     const ip = await ic.newPage();
     surveiller(ip);
     await ip.goto(RACINE);
     await pause(350);
     if (geste === 'bouton principal') await ip.getByRole('button', { name: LIRE }).first().click();
-    else if (geste === 'commande d’avancement') await ip.locator('.navigation .suivant').click();
     else await ip.keyboard.press('ArrowRight');
     await pause(2600);
     const r = await premier(ip);
     essais.push({ geste, ok: r.plainte && r.citationComplete && r.commencer > 0.99 && r.feuille?.o > 0.99 && !(await ip.locator('.onde-prologue').count()) });
     await ic.close();
   }
-  verifie('Poursuivre dès 0,35 s, par le bouton, la commande d’avancement ou la flèche : la plainte s’ouvre', essais.every((e) => e.ok), JSON.stringify(essais));
+  verifie('Poursuivre dès 0,35 s, par le bouton ou la flèche : la plainte s’ouvre', essais.every((e) => e.ok), JSON.stringify(essais));
 
   // ===== T10 : mobile =====
   const mc = await nav.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', hasTouch: true, isMobile: true });

@@ -415,8 +415,9 @@ export default function App() {
       </main>
       <footer className="pied">
         <Fil ecran={ecran} />
-        <nav className="navigation" aria-label={NAV.nom}>
-          <Bouton variante="discret" aria-label={NAV.precedentAccessible} onClick={() => aller(ecran - 1)} disabled={ecran === 0}>{NAV.precedent}</Bouton>
+        {/* Au premier écran, le bouton principal suffit : pas de commandes de navigation. */}
+        {ecran > 0 && <nav className="navigation" aria-label={NAV.nom}>
+          <Bouton variante="discret" aria-label={NAV.precedentAccessible} onClick={() => aller(ecran - 1)}>{NAV.precedent}</Bouton>
           <Bouton
             variante={fait ? 'primaire' : 'secondaire'}
             className="suivant"
@@ -426,7 +427,7 @@ export default function App() {
           >
             {libelleAvancer}
           </Bouton>
-        </nav>
+        </nav>}
       </footer>
       <div className="sr-only" aria-live="polite" aria-atomic="true" data-testid="annonce">{annonce}</div>
     </div>

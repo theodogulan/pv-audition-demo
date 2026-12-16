@@ -1,3 +1,4 @@
+import portraitCamille from './assets/camille.webp';
 import { forwardRef, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { animer } from './mouvement';
 
@@ -91,3 +92,8 @@ export const Bouton = forwardRef<HTMLButtonElement, {
     </button>
   );
 });
+
+/** Portrait de Camille Moreau, personnage fictif ; décoratif, son nom figure toujours à côté. */
+export function Portrait({ taille, className = '' }: { taille: number; className?: string }) {
+  return <img src={portraitCamille} alt="" width={taille} height={taille} className={`portrait ${className}`} draggable={false} />;
+}

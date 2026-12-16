@@ -431,3 +431,10 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .apercu-corps { padding: 12px 16px 6px; }
 .apercu-corps .acte-titre { font-size: 14px; margin-bottom: 10px; }
 .apercu-corps .ligne-texte { transform: none; transition: none; height: 6px; margin-bottom: 10px; }
+/* Portrait de Camille Moreau, là où il est question d'elle */
+.portrait { display: inline-block; flex: none; border-radius: 50%; object-fit: cover; background: var(--filet); }
+.source figcaption .portrait { vertical-align: -6px; margin-right: 7px; }
+.cas-pratique { display: flex; gap: 16px; align-items: flex-start; }
+.recit-portrait { display: flex; gap: 16px; align-items: flex-start; }
+.portrait-recit { margin-top: 3px; }
+@media (max-width: 900px) { .portrait-cas, .portrait-recit { width: 48px; height: 48px; } }

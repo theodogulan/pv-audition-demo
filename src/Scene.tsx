@@ -5,7 +5,7 @@ import {
   documentDe, type Origine, type SourceId,
 } from './donnees';
 import { animer, courbe, pause, relatif, type Jeton, type Rect } from './mouvement';
-import { Bouton, Onde, Surligne } from './primitives';
+import { Bouton, Onde, Surligne, Portrait } from './primitives';
 import { Frise } from './Frise';
 import type { Ouverture } from './ouverture';
 import { reveler } from './secret';
@@ -63,7 +63,7 @@ function CarteSource({ id, surligne, anime, refSurligne, etiquette }: {
   const i = surligne ? texte.indexOf(surligne) : -1;
   return (
     <figure className="source" data-source={id} data-testid={`source-${id}`}>
-      <figcaption>{etiquette ?? NOM_SOURCE[id]}</figcaption>
+      <figcaption>{(id === 'D1' || id === 'A1' || id === 'A3') && <Portrait taille={22} />}{etiquette ?? NOM_SOURCE[id]}</figcaption>
       <blockquote>
         « {i >= 0 ? (
           <>
@@ -417,10 +417,10 @@ export function Scene({ ecran, ouverture, session: s, maj, annoncer, consultatio
           <CarteSource id="A2" surligne={s.compare ? '19 h' : undefined} anime={compareAnime.current} />
           {posee && (
             arriveeA3 === 'onde' ? (
-              <figure className="source"><figcaption>{NOM_SOURCE.A3}</figcaption><Onde largeur={Math.min(240, colW - 20)} hauteur={26} intensite={1} /></figure>
+              <figure className="source"><figcaption><Portrait taille={22} />{NOM_SOURCE.A3}</figcaption><Onde largeur={Math.min(240, colW - 20)} hauteur={26} intensite={1} /></figure>
             ) : (
               <figure className={`source reponse${arriveeA3 === 'ecrit' ? ' en-ecriture' : ''}`} data-testid="source-A3" data-source="A3">
-                <figcaption>{NOM_SOURCE.A3}</figcaption>
+                <figcaption><Portrait taille={22} />{NOM_SOURCE.A3}</figcaption>
                 <blockquote aria-label={reveler('A3')}>
                   {arriveeA3 === 'ecrit' && <span className="onde-ecriture"><Onde largeur={Math.min(240, colW - 20)} hauteur={26} intensite={1} resorbee dureeResorption={1200} /></span>}
                   {Array.from(`« ${insecable(reveler('A3'))} »`).map((l, i, t) => (

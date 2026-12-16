@@ -5,7 +5,7 @@ import {
 } from './donnees';
 import { animer, modeFinal, mouvementReduit } from './mouvement';
 import { TEMPS_PLAINTE, TEMPS_PROLOGUE, plainteAffichee, prologueComplet, type Ouverture } from './ouverture';
-import { Bouton } from './primitives';
+import { Bouton, Portrait } from './primitives';
 import { Scene, insecable, type Consultation } from './Scene';
 import { reveler } from './secret';
 import { consulter, parcoursType, sessionInitiale, type Session } from './session';
@@ -222,9 +222,12 @@ export default function App() {
         {PROLOGUE.intro.map((p) => <p key={p}>{p}</p>)}
       </div>
       <div className="cas-pratique fondu-leger" data-testid="cas-pratique">
-        {PROLOGUE.cas.map((p, i) => (
-          <p key={i}>{p.map((seg, j) => (seg.fort ? <strong key={j}>{seg.t}</strong> : <Fragment key={j}>{seg.t}</Fragment>))}</p>
-        ))}
+        <Portrait taille={64} className="portrait-cas" />
+        <div>
+          {PROLOGUE.cas.map((p, i) => (
+            <p key={i}>{p.map((seg, j) => (seg.fort ? <strong key={j}>{seg.t}</strong> : <Fragment key={j}>{seg.t}</Fragment>))}</p>
+          ))}
+        </div>
       </div>
       <Bouton variante="primaire" className="grand fondu-leger fondu-leger-tard" onClick={lirePlainte}>{PROLOGUE.bouton}</Bouton>
     </div>
@@ -233,7 +236,7 @@ export default function App() {
       <p className="numero" aria-hidden="true">{ecran + 1}</p>
       <h1 id={`titre-${ecran}`} tabIndex={-1} ref={titreRef as RefObject<HTMLHeadingElement>}>{etapeTitre}</h1>
       {ecran === 0 ? (
-        <div className="recit">{ETAPE1.intro.map((p) => <p key={p}>{insecable(p)}</p>)}</div>
+        <div className="recit recit-portrait"><Portrait taille={56} className="portrait-recit" /><div>{ETAPE1.intro.map((p) => <p key={p}>{insecable(p)}</p>)}</div></div>
       ) : <p className="recit">{etapeTexte}</p>}
       {ecran === 0 && (() => {
         const pret = ouv.etat === 'plainte' && ouv.phase === 'fin';

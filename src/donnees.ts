@@ -45,6 +45,17 @@ export const PROLOGUE = {
     'Theodo a développé MIrAI Compte Rendu au sein du ministère de l’Intérieur. Ce service transcrit les réunions et facilite la rédaction des comptes rendus.',
     'Cette démonstration illustre comment nous pourrions appliquer cette expérience à la rédaction des procès-verbaux d’audition de la Police nationale.',
   ],
+  /** Le cas pratique ; les segments en valeur sont marqués. */
+  cas: [
+    [
+      { t: 'Vous prenez le rôle d’un enquêteur chargé de recueillir les déclarations de ' },
+      { t: 'Camille Moreau', fort: true },
+      { t: ', un personnage fictif qui a déposé plainte en ligne pour ' },
+      { t: 'le vol de son vélo', fort: true },
+      { t: '.' },
+    ],
+    [{ t: 'Au cours de cette simulation, vous découvrirez comment un assistant peut vous aider à exploiter les informations du dossier, à préparer l’audition et à rédiger le procès-verbal.' }],
+  ] as { t: string; fort?: boolean }[][],
   bouton: 'Découvrir le prototype',
   feuilleTitre: 'Procès-verbal',
   signature: 'Signature de l’enquêteur',

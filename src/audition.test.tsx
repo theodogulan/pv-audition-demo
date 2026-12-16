@@ -66,6 +66,9 @@ describe('le parcours, selon la grille de recette', () => {
     expect(document.title).toBe('1 / 6 · Une audition en trois minutes');
     expect(screen.getByTestId('progression').textContent).toContain('1 / 6');
     expect(document.querySelector('.numero')).toBeNull();
+    const cas = screen.getByTestId('cas-pratique');
+    expect([...cas.querySelectorAll('strong')].map((e) => e.textContent)).toEqual(['Camille Moreau', 'le vol de son vélo']);
+    expect(cas.textContent).toContain('un personnage fictif qui a déposé plainte en ligne');
     expect(screen.queryByTestId('plainte')).toBeNull();
     expect(document.querySelector('.navigation .suivant')?.textContent).toBe('Découvrir le prototype');
     await user.click(screen.getAllByRole('button', { name: 'Découvrir le prototype' })[0]);

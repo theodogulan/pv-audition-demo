@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, Fragment } from 'react';
 import {
   BANDEAU, ENSEIGNEMENT_LIBELLE, ETAPE1, ETAPE2, ETAPE3, ETAPE4, ETAPE5, ETAPE6, LIENS, NAV, NB_ETAPES, P1, PROLOGUE, TITRE_SITE,
   documentDe, type SourceId,
@@ -220,6 +220,11 @@ export default function App() {
       </h1>
       <div className="recit fondu-leger">
         {PROLOGUE.intro.map((p) => <p key={p}>{p}</p>)}
+      </div>
+      <div className="cas-pratique fondu-leger" data-testid="cas-pratique">
+        {PROLOGUE.cas.map((p, i) => (
+          <p key={i}>{p.map((seg, j) => (seg.fort ? <strong key={j}>{seg.t}</strong> : <Fragment key={j}>{seg.t}</Fragment>))}</p>
+        ))}
       </div>
       <Bouton variante="primaire" className="grand fondu-leger fondu-leger-tard" onClick={lirePlainte}>{PROLOGUE.bouton}</Bouton>
     </div>

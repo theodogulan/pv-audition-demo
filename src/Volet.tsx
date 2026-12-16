@@ -1,8 +1,9 @@
 // Un seul volet latéral pour les trois usages : MCR, fonctionnement, mesure du temps gagné.
 // Il s'ouvre par-dessus la colonne gauche, ne masque jamais la feuille, retient le focus puis le rend.
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { AFFICHER_XPN, EDITEURS, FONCTIONNEMENT, MCR, MESURE_TEMPS, VOLET, type Editeur } from './donnees';
+import { AFFICHER_XPN, EDITEURS, FEUILLE, FONCTIONNEMENT, MCR, MESURE_TEMPS, VOLET, type Editeur } from './donnees';
 import { Bouton } from './primitives';
+import { animer } from './mouvement';
 
 export type ContenuVolet = { type: 'mcr'; paragraphe: number | null } | { type: 'fonctionnement' } | { type: 'mesure' };
 
@@ -16,6 +17,7 @@ interface Props {
 export function Volet({ contenu, editeur, choisirEditeur, fermer }: Props) {
   const ref = useRef<HTMLElement>(null);
   const cible = useRef<HTMLElement | null>(null);
+  const apercuRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -89,8 +91,27 @@ export function Volet({ contenu, editeur, choisirEditeur, fermer }: Props) {
         {AFFICHER_XPN && (
           <div className="volet-selecteur" role="group" aria-label={FONCTIONNEMENT.selecteur}>
             {(Object.keys(EDITEURS) as Editeur[]).map((k) => (
-              <Bouton key={k} aria-pressed={editeur === k} onClick={() => choisirEditeur(k)}>{EDITEURS[k]}</Bouton>
+              <Bouton
+                key={k}
+                aria-pressed={editeur === k}
+                onClick={() => {
+                  choisirEditeur(k);
+                  // L'aperçu se trouve sous les boutons : on le fait entrer dans le volet.
+                  requestAnimationFrame(() => apercuRef.current?.scrollIntoView?.({ block: 'nearest', behavior: animer() ? 'smooth' : 'auto' }));
+                }}
+              >{EDITEURS[k]}</Bouton>
             ))}
+          </div>
+        )}
+        {AFFICHER_XPN && (
+          // Aperçu du procès-verbal dans l'éditeur choisi : le changement se voit tout de suite.
+          <div ref={apercuRef} className={`apercu-editeur cadre-${editeur.toLowerCase()}`} data-testid="apercu-editeur">
+            <div className="editeur-barre" aria-hidden="true">{EDITEURS[editeur]}</div>
+            <div className="apercu-corps" aria-hidden="true">
+              <p className="acte-titre">{FEUILLE.titre}</p>
+              {[100, 92, 96, 60].map((l, i) => <span key={i} className="ligne-texte" style={{ width: `${l}%` }} />)}
+            </div>
+            <p className="sr-only" aria-live="polite">{`${FEUILLE.titre} · ${EDITEURS[editeur]}`}</p>
           </div>
         )}
         <p className="volet-mention">{FONCTIONNEMENT.mention}</p>

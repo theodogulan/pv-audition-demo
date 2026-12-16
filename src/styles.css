@@ -425,3 +425,9 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .prologue .recit { margin-bottom: clamp(12px, 2.4vh, 22px); }
 .fondu-leger-tard { animation-delay: 360ms; }
 .cas-pratique.fondu-leger { animation-delay: 240ms; }
+/* Aperçu de l'éditeur choisi, dans le volet « Comprendre le fonctionnement » */
+.apercu-editeur { position: relative; margin: 4px 0 14px; max-width: 320px; background: var(--feuille); border: 1px solid #c9cfda; overflow: hidden; transition: border-color 200ms linear, border-radius 200ms linear; }
+.apercu-editeur.cadre-xpn { border: 1.5px solid var(--encre); border-radius: 8px; }
+.apercu-corps { padding: 12px 16px 6px; }
+.apercu-corps .acte-titre { font-size: 14px; margin-bottom: 10px; }
+.apercu-corps .ligne-texte { transform: none; transition: none; height: 6px; margin-bottom: 10px; }

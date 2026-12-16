@@ -226,9 +226,6 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .volet-entete h2 { font-weight: 600; font-size: 20px; line-height: 1.25; }
 .volet-corps { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 20px; font-size: 15.5px; line-height: 1.55; }
 .volet-intro { margin-bottom: 14px; }
-.volet-pastilles { margin: 0 0 16px; }
-.volet-pastilles .pastilles { margin: 4px 0 8px; }
-.volet-pastilles figcaption { font-size: 14px; }
 .douce { color: var(--douce); }
 .volet-paragraphe { padding: 6px 0 6px 12px; margin-bottom: 8px; border-left: 2px solid transparent; }
 .volet-paragraphe.cible { border-left-color: var(--encre); }
@@ -239,10 +236,6 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .volet-elements dd { margin: 0; }
 .volet-selecteur { display: flex; gap: 8px; margin: 14px 0; }
 .volet-mention { font-size: 13.5px; color: var(--douce); }
-.pastilles { display: grid; grid-template-columns: repeat(10, 14px); gap: 9px; }
-.pastilles span { position: relative; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--voix); }
-.pastilles span::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; background: var(--accent); transform: scale(0); }
-.pastilles span.remplie::after { transform: scale(1); }
 
 /* Le cadre d'éditeur simulé : seul le cadre change */
 .feuille.cadre { border: 1px solid #c9cfda; }
@@ -432,3 +425,4 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .recit-portrait { display: flex; gap: 16px; align-items: flex-start; }
 .portrait-recit { margin-top: 3px; }
 @media (max-width: 900px) { .portrait-cas, .portrait-recit { width: 48px; height: 48px; } }
+.volet-chiffre { margin: 0 0 16px; font-weight: 600; }

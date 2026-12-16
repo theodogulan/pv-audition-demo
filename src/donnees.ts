@@ -212,7 +212,6 @@ export const MCR = {
   introTitre: 'Pourquoi cette démonstration ?',
   intro: 'Au ministère de l’Intérieur, Theodo a développé MIrAI Compte Rendu (MCR). Le service transcrit une réunion et prépare un compte rendu que l’agent relit et valide. Comment s’inspirer de cette expérience pour aider un enquêteur à rédiger un procès-verbal ?',
   pastilles: 'Usage mensuel de MCR : de 4 % à 40 % des 50 000 agents visés.',
-  pastillesCle: 'Une pastille représente 1 000 agents.',
   paragraphes: [
     { titre: 'Éviter les ressaisies', texte: 'Pour utiliser MCR, les agents devaient quitter la visioconférence et importer leur enregistrement. Après l’intégration de MCR à la visioconférence, l’usage mensuel est passé de 4 % à 40 % des 50 000 agents visés. Ici, l’enquêteur retrouve les éléments de la plainte dans son éditeur.' },
     { titre: 'Faciliter le premier essai', texte: 'Avec MCR, beaucoup d’agents s’arrêtaient avant la première transcription. Pour cette audition, nous voulons vérifier qu’un enquêteur peut obtenir un premier passage utile dès l’ouverture du dossier.' },

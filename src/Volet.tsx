@@ -56,12 +56,7 @@ export function Volet({ contenu, editeur, choisirEditeur, fermer }: Props) {
     corps = (
       <>
         <p className="volet-intro">{MCR.intro}</p>
-        <figure className="volet-pastilles">
-          <div className="pastilles" role="img" aria-label={MCR.pastilles}>
-            {Array.from({ length: 50 }, (_, i) => <span key={i} className={i < 20 ? 'remplie' : ''} />)}
-          </div>
-          <figcaption>{MCR.pastilles} <span className="douce">{MCR.pastillesCle}</span></figcaption>
-        </figure>
+        <p className="volet-chiffre">{MCR.pastilles}</p>
         {MCR.paragraphes.map((p, i) => (
           <section
             key={p.titre}

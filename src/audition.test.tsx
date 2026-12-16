@@ -109,10 +109,10 @@ describe('le parcours, selon la grille de recette', () => {
 
   it('T1 : les allers-retours entre les vues ne multiplient pas les champs repris', async () => {
     const user = monter('/#ecran-1');
-    expect(screen.getByTestId('compteur').textContent).toBe('3 champs à recopier');
-    for (let k = 0; k < 3; k++) { await user.click(btn('Dans le PV')); await user.click(btn('Outil séparé')); }
-    await user.click(btn('Dans le PV'));
-    expect(screen.getByTestId('compteur').textContent).toBe('3 champs repris de la plainte');
+    expect(screen.getByTestId('compteur').textContent).toBe('3 champs à ressaisir');
+    for (let k = 0; k < 3; k++) { await user.click(btn('Remplissage automatique')); await user.click(btn('Saisie manuelle')); }
+    await user.click(btn('Remplissage automatique'));
+    expect(screen.getByTestId('compteur').textContent).toBe('3 champs préremplis');
     expect(document.querySelectorAll('.acte-entete .valeur')).toHaveLength(3);
     expect(legende()).toBe(donnees.ETAPE2.apres);
     expect(screen.getByTestId('enseignement').textContent).toContain('de 4 % à 40 %');

@@ -73,18 +73,18 @@ export const ETAPE1 = {
 // ---- Étape 2 ----
 export const ETAPE2 = {
   titre: 'Que faut-il encore saisir ?',
-  texte: 'L’identité de Camille Moreau, la date et le lieu figurent déjà dans sa plainte. Regardez comment ces informations arrivent dans le procès-verbal.',
-  selecteur: 'Emplacement de l’assistant',
-  separe: 'Outil séparé',
-  dansPv: 'Dans le PV',
+  texte: 'Comparez les deux modes de rédaction et observez les informations que l’enquêteur doit ressaisir.',
+  selecteur: 'Mode de rédaction',
+  separe: 'Saisie manuelle',
+  dansPv: 'Remplissage automatique',
   ficheTitre: 'Informations de la plainte',
   simulation: 'Comparaison simulée',
   champVide: 'À recopier',
   repere: 'Repris de la plainte',
-  compteurSepare: '3 champs à recopier',
-  compteurPv: '3 champs repris de la plainte',
-  avant: 'Sélectionnez « Dans le PV » et regardez les trois premières lignes du document.',
-  apres: 'Vérifiez le nom, la date et le lieu. Vous pouvez maintenant compléter la rubrique « Circonstances ».',
+  compteurSepare: '3 champs à ressaisir',
+  compteurPv: '3 champs préremplis',
+  avant: 'L’enquêteur consulte la plainte dans un autre outil et recopie l’identité de la victime, la date et le lieu dans le procès-verbal.',
+  apres: 'L’assistant reprend ces trois informations directement depuis la plainte. L’enquêteur les vérifie avant de poursuivre la rédaction.',
   enseignement: 'Quand MIrAI Compte Rendu a rejoint la visioconférence, son usage mensuel est passé de 4 % à 40 % des 50 000 agents visés.',
 };
 

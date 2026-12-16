@@ -291,9 +291,12 @@ export default function App() {
       annoncer(vue === 'pv' ? `${ETAPE2.compteurPv}. ${ETAPE2.apres}` : `${ETAPE2.compteurSepare}. ${ETAPE2.avant}`);
     };
     commandes = (
-      <div className="bascule" role="group" aria-label={ETAPE2.selecteur}>
-        <Bouton aria-pressed={s.vue === 'separe'} onClick={() => choisir('separe')}>{ETAPE2.separe}</Bouton>
-        <Bouton variante={s.vueFaite ? 'secondaire' : 'primaire'} attendu={!s.vueFaite} aria-pressed={s.vue === 'pv'} onClick={() => choisir('pv')}>{ETAPE2.dansPv}</Bouton>
+      <div className="selecteur-mode">
+        <p className="selecteur-mode-titre" id="mode-redaction">{ETAPE2.selecteur}</p>
+        <div className="segments" role="group" aria-labelledby="mode-redaction">
+          <button type="button" className="segment" aria-pressed={s.vue === 'separe'} onClick={() => choisir('separe')}>{ETAPE2.separe}</button>
+          <button type="button" className={`segment${!s.vueFaite ? ' invite' : ''}`} aria-pressed={s.vue === 'pv'} onClick={() => choisir('pv')}>{ETAPE2.dansPv}</button>
+        </div>
       </div>
     );
   } else if (ecran === 2) {

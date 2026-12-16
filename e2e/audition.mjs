@@ -119,12 +119,12 @@ try {
   await etat(page, 'etape2-outil-separe');
   // T1 : allers-retours entre les vues
   for (let k = 0; k < 3; k++) {
-    await bouton(page, 'Dans le PV').click();
-    await bouton(page, 'Outil séparé').click();
+    await bouton(page, 'Remplissage automatique').click();
+    await bouton(page, 'Saisie manuelle').click();
   }
-  await bouton(page, 'Dans le PV').click();
+  await bouton(page, 'Remplissage automatique').click();
   await etat(page, 'etape2-dans-le-pv');
-  verifie('T1 Allers-retours : trois champs repris, sans doublon', (await page.getByTestId('compteur').innerText()) === '3 champs repris de la plainte'
+  verifie('T1 Allers-retours : trois champs repris, sans doublon', (await page.getByTestId('compteur').innerText()) === '3 champs préremplis'
     && (await page.locator('.acte-entete .valeur').count()) === 3);
   await page.locator('.repere-entete').click();
   await etat(page, 'etape2-source-plainte');
@@ -221,7 +221,7 @@ try {
   await page.goto(RACINE);
   await bouton(page, LIRE).first().click();
   await page.getByRole('button', { name: 'Commencer l’audition' }).first().click();
-  await bouton(page, 'Dans le PV').click();
+  await bouton(page, 'Remplissage automatique').click();
   await suivant(page); await suivant(page);
   verifie('T9 Recommencer efface la réponse, les saisies et les compteurs', !(await page.locator('[data-source="A3"]').count()) && (await nbPassages(page)) === 0);
 
@@ -323,7 +323,7 @@ try {
   const r19 = await premier(k);
   verifie('T19 Retour au premier écran : la plainte, directement', r19.hash === '#ecran-0' && r19.plainte && r19.citationComplete && r19.commencer > 0.99 && !r19.titre.includes('Comment'), JSON.stringify(r19));
   await k.keyboard.press('ArrowRight');
-  verifie('Clavier : « Dans le PV »', await allerA('Dans le PV'));
+  verifie('Clavier : « Remplissage automatique »', await allerA('Remplissage automatique'));
   await k.keyboard.press('Enter');
   await k.keyboard.press('ArrowRight');
   verifie('Clavier : « Proposer un texte »', await allerA('Proposer un texte'));
@@ -380,7 +380,7 @@ try {
   await m.getByRole('button', { name: LIRE }).first().tap();
   await m.screenshot({ path: 'captures/mobile-plainte.png', fullPage: true });
   await m.getByRole('button', { name: 'Commencer l’audition' }).first().tap();
-  await bouton(m, 'Dans le PV').tap();
+  await bouton(m, 'Remplissage automatique').tap();
   await m.locator('.navigation .suivant').tap();
   await bouton(m, 'Proposer un texte').tap();
   await bouton(m, 'Garder').tap();
@@ -434,7 +434,7 @@ try {
     await v.goto(RACINE); await pause(3400);
     await clic(LIRE, 3000);
     await clic('Commencer l’audition', 1800);
-    await clic('Dans le PV', 2200);
+    await clic('Remplissage automatique', 2200);
     await v.locator('.navigation .suivant').click(); await pause(1500);
     await clic('Proposer un texte', 2600);
     await v.getByTestId('phrase-proposee').click(); await pause(2400);

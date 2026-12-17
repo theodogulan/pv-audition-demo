@@ -222,6 +222,7 @@ export const E10 = {
   titre: 'Du service enquêteur au parquet',
   texte: ['La procédure pénale numérique (PPN) organise les échanges dématérialisés entre les services d’enquête et la Justice. Vous allez suivre le dossier de Camille jusqu’à sa réception au parquet.'],
   hypothese: 'Pour la suite de cette simulation, supposons que les actes aient été relus et signés dans les outils métier.',
+  theodo: 'Theodo intervient actuellement sur la chaîne PPN.',
   zones: [
     { titre: 'Police nationale', detail: 'Dossier de procédure dans LRPPN' },
     { titre: 'Échange numérique', detail: 'Communication pénale numérique (CPN)' },

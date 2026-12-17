@@ -145,6 +145,7 @@ describe('le parcours', () => {
     expect(r.textContent).toContain(E10.reception);
     expect(r.querySelectorAll('li')).toHaveLength(3);
     expect(r.textContent).not.toContain('synthèse');
+    expect(screen.getByTestId('mention-ppn').textContent).toBe('Theodo intervient actuellement sur la chaîne PPN.');
     expect(html()).not.toMatch(/signé par|classement|poursuites engagées|décision du parquet/i);
   });
 

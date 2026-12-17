@@ -657,3 +657,4 @@ p.constat { padding: 0; font-size: 15px; font-weight: 600; line-height: 1.45; }
 .proposition-texte, .passage-insere { font-size: 0.93em; line-height: 1.48; }
 .proposition { padding: 6px 10px 8px; }
 .champ-passage textarea { font-size: 0.93em; line-height: 1.45; }
+.mention-theodo { margin-top: 12px; font-size: 13px; color: var(--voix); }

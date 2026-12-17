@@ -223,6 +223,7 @@ export default function App() {
         <div className="recit">{textes[etape].map((p) => <p key={p}>{insecable(p)}</p>)}</div>
       )}
       {etape === 9 && <p className="hypothese">{E10.hypothese}</p>}
+      {etape === 9 && <p className="mention-theodo" data-testid="mention-ppn">{E10.theodo}</p>}
       {etape === 10 && (
         <button type="button" className="lien lien-volet" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'benefices' }, e)}>{LIENS.benefices}</button>
       )}

@@ -1,10 +1,10 @@
 // Un seul volet latéral pour les trois usages : MCR, fonctionnement, bénéfices pour le policier et la victime.
 // Il s'ouvre par-dessus la colonne gauche, ne masque jamais la feuille, retient le focus puis le rend.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { FONCTIONNEMENT, MCR, MESURE_TEMPS, PLAINTE, VOLET } from './donnees';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { BENEFICES, FONCTIONNEMENT, MCR, VOLET } from './donnees';
 import { Bouton } from './primitives';
 
-export type ContenuVolet = { type: 'mcr' } | { type: 'fonctionnement' } | { type: 'mesure' };
+export type ContenuVolet = { type: 'mcr' } | { type: 'fonctionnement' } | { type: 'benefices' };
 
 interface Props {
   contenu: ContenuVolet;
@@ -44,7 +44,6 @@ export function Volet({ contenu, fermer }: Props) {
     };
   }, [fermer]);
 
-  const [mode, setMode] = useState<'manuel' | 'auto'>('manuel');
   let titre = '';
   let corps: React.ReactNode = null;
   if (contenu.type === 'mcr') {
@@ -60,35 +59,22 @@ export function Volet({ contenu, fermer }: Props) {
     );
   } else if (contenu.type === 'fonctionnement') {
     titre = FONCTIONNEMENT.titre;
-    const F = FONCTIONNEMENT;
     corps = (
       <>
-        <p className="volet-avertissement">{F.avertissement}</p>
-        <dl className="volet-elements">
-          {F.elements.map((e) => <div key={e.nom}><dt>{e.nom}</dt><dd>{e.texte}</dd></div>)}
-        </dl>
-        <section className="volet-comparaison" aria-labelledby="titre-comparaison">
-          <h3 id="titre-comparaison">{F.comparaisonTitre}</h3>
-          <div className="segments" role="group" aria-label={F.selecteur}>
-            <button type="button" className="segment" aria-pressed={mode === 'manuel'} onClick={() => setMode('manuel')}>{F.manuel}</button>
-            <button type="button" className="segment" aria-pressed={mode === 'auto'} onClick={() => setMode('auto')}>{F.auto}</button>
-          </div>
-          <dl className="mini-champs" data-testid="mini-champs">
-            {[['Identité', PLAINTE.identite], ['Date', PLAINTE.date], ['Lieu', PLAINTE.lieu]].map(([l, v]) => (
-              <div key={l}><dt>{l}</dt><dd>{mode === 'auto' ? v : <span className="a-recopier">{F.aRessaisir}</span>}</dd></div>
-            ))}
-          </dl>
-          <p className="volet-mode-texte" aria-live="polite">{mode === 'auto' ? F.texteAuto : F.texteManuel}</p>
-        </section>
+        <p className="volet-avertissement">{FONCTIONNEMENT.avertissement}</p>
+        {FONCTIONNEMENT.groupes.map((g) => (
+          <section key={g.titre} className="volet-groupe" aria-labelledby={`g-${g.titre}`}>
+            <h3 id={`g-${g.titre}`}>{g.titre}</h3>
+            <dl className="volet-elements">
+              {g.elements.map((e) => <div key={e.nom}><dt>{e.nom}</dt><dd>{e.texte}</dd></div>)}
+            </dl>
+          </section>
+        ))}
       </>
     );
   } else {
-    titre = MESURE_TEMPS.titre;
-    corps = (
-      <div className="volet-benefices" data-testid="benefices">
-        {MESURE_TEMPS.paragraphes.map((p) => <p key={p}>{p}</p>)}
-      </div>
-    );
+    titre = BENEFICES.titre;
+    corps = <div className="volet-benefices" data-testid="benefices">{BENEFICES.paragraphes.map((p) => <p key={p}>{p}</p>)}</div>;
   }
 
   return (

@@ -1,23 +1,28 @@
-# De l’audition au procès-verbal
+# De la plainte au parquet
 
-Démonstration de Theodo, inspirée de MIrAI Compte Rendu. Le visiteur mène l’audition fictive de Camille Moreau et rédige, avec une IA simulée, le passage sur les circonstances du vol de son vélo.
+Démonstration de Theodo, inspirée de MIrAI Compte Rendu. Le visiteur joue un enquêteur qui reçoit Camille Moreau, personnage fictif, après le vol de son vélo. Il prépare un passage du PV, vérifie les pièces et suit le dossier jusqu’à une réception simulée au parquet. IA, documents et raccordements sont simulés localement.
 
-Spécification : `docs/parcours-guide.md`, révisée par `docs/audit-editorial.md`.
+Spécification : `docs/plainte-au-parquet.md`.
 
-## Les six étapes, une action principale chacune
+## Les onze étapes
 
-| Étape | Adresse | Action principale |
+| N° | Adresse | Action principale (et actions suivantes dans la même étape) |
 | --- | --- | --- |
-| 1. La plainte | `#ecran-0` | Ouvrir le dossier d’audition |
-| 2. L’audition | `#ecran-1` | Comparer les extraits avec l’IA |
-| 3. Le point à préciser | `#ecran-2` | Poser cette question à Camille (sous la question) |
-| 4. La réponse | `#ecran-3` | Demander à l’IA de rédiger le passage |
-| 5. La rédaction | `#ecran-4` | Vérifier le texte avec les sources, puis Ajouter ce passage au PV |
-| 6. Le bilan | `#ecran-5` | Revenir au passage ou Recommencer la démonstration |
+| 1 | `#plainte` | Ouvrir le dossier |
+| 2 | `#preremplissage` | Préremplir le PV |
+| 3 | `#comparaison` | Comparer les extraits avec l’IA |
+| 4 | `#question` | Poser la question à Camille, puis Examiner la facture |
+| 5 | `#facture` | Lire la facture avec l’IA, Demander cette précision à Camille, Demander un brouillon à l’IA |
+| 6 | `#redaction` | Vérifier le texte avec les sources |
+| 7 | `#relecture` | Ajouter ce passage au PV (ou Remplacer le passage du PV) |
+| 8 | `#pieces` | Rattacher la facture, puis Préparer une synthèse avec l’IA |
+| 9 | `#synthese` | Retenir cette synthèse |
+| 10 | `#parquet` | Simuler la transmission au parquet, puis Voir le bilan |
+| 11 | `#bilan` | Recommencer la démonstration |
 
-Il n’y a pas de bouton « Étape suivante ». Un accès direct à une étape dont l’action précédente n’est pas faite (adresse, clavier) ramène à la première action manquante.
+Les anciennes adresses `#ecran-0` à `#ecran-5` restent valables. Une adresse qui désigne une étape dont les actions précédentes ne sont pas faites ramène à la première action manquante. Aucun bouton « Suivant ».
 
-**Mode capture** : `?etat=final` affiche à chaque adresse l’état d’un parcours type, signalé au bilan par « Exemple de parcours ».
+**Mode capture** : `?etat=final` montre chaque étape une fois son action faite, signalée au bilan par « Exemple de parcours ».
 
 ## Commandes
 
@@ -34,13 +39,13 @@ Un push sur `main` lance les tests puis publie sur GitHub Pages.
 ## Organisation du code
 
 ```
-src/donnees.ts   tous les textes et le dossier fictif
-src/secret.ts    la réponse complémentaire et les textes qui la révèlent, masqués jusqu’à la question
-src/session.ts   l’état unique de la session, les prérequis de chaque étape, l’insertion du passage
-src/Scene.tsx    la feuille (plainte puis PV), la colonne des extraits, les traits de relecture
-src/Volet.tsx    les volets : lien avec MIrAI Compte Rendu, fonctionnement (avec la comparaison des modes de saisie), temps gagné
-src/App.tsx      navigation, colonne gauche, actions principales
-e2e/audition.mjs recette du document dans Chrome
+src/donnees.ts   textes, dossier fictif (plainte, notes, facture FAC-DEMO-042, dossier DEMO-017), étapes et anciennes adresses
+src/secret.ts    réponses de Camille et textes qui les révèlent, masqués jusqu’à la question correspondante
+src/session.ts   état de la session, prérequis de chaque étape, insertion du passage, synthèse, réception simulée
+src/Scene.tsx    feuille (plainte puis PV), pièces et extraits, facture, dossier, synthèse, circuit vers le parquet
+src/Volet.tsx    volets MIrAI Compte Rendu, fonctionnement, bénéfices
+src/App.tsx      navigation, colonne gauche, action principale de chaque étape
+e2e/audition.mjs recette dans Chrome
 ```
 
 ## Garanties

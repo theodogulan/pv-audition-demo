@@ -541,3 +541,119 @@ textarea.acte-texte { display: block; width: 100%; font: inherit; line-height: i
 .volet-paragraphes p + p, .volet-benefices p + p { margin-top: 0.9em; }
 .volet-usage { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--filet); }
 .volet-usage h3 { margin-bottom: 4px; font-size: 14px; color: var(--douce); }
+
+/* ---------- De la plainte au parquet ---------- */
+.entre { animation: fondu-leger 400ms ease-out both; }
+.fil-texte p { margin: 0; }
+.fil-partie { font-size: 12px; font-weight: 500; color: var(--voix); }
+.statut { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; font-family: var(--f-theodo); font-size: 12px; font-weight: 650; color: var(--douce); }
+.etiquette { display: inline-block; padding: 0 7px; border: 1px solid #b9c1cf; border-radius: 10px; font-family: var(--f-theodo); font-size: 11px; font-weight: 600; font-style: normal; color: var(--encre); background: var(--feuille); }
+.etiquette.seule { margin-top: 6px; }
+.note-discrete { font-size: 12.5px; color: var(--douce); line-height: 1.45; }
+.hypothese { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--filet); font-size: var(--t-legende); font-style: italic; color: var(--douce); }
+.transition { font-size: 15px; font-weight: 600; }
+
+/* Feuille : en-tête prérempli et provenance */
+.acte-entete div { grid-template-columns: 5.4em 1fr; }
+.entete { display: flex; flex-direction: column; gap: 6px; margin-bottom: 0.4em; }
+.provenance { margin-top: 1px; font-family: var(--f-theodo); font-size: 11px; font-weight: 600; color: var(--douce); }
+.provenance::before { content: '↳ '; }
+.a-renseigner { font-style: italic; color: var(--voix); }
+.entete.se-remplit .valeur { animation: remplir 420ms var(--courbe) both; animation-delay: calc(250ms + var(--i, 0) * 180ms); }
+.entete.se-remplit div[style] .valeur { animation-delay: calc(250ms + var(--i) * 180ms); }
+.entete.se-remplit .provenance { animation: fondu-leger 400ms ease-out 1100ms both; }
+@keyframes remplir { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.proposition-texte p + p, .passage-insere p + p { margin-top: 0.5em; }
+.proposition-texte, .passage-insere { font-size: 0.95em; line-height: 1.5; }
+.description-velo { margin: 0 0 0.7em; padding: 4px 9px; border: 1px solid var(--filet); border-radius: 4px; font-size: 0.86em; background: #fbfcfe; }
+.description-velo .statut { margin-bottom: 1px; font-size: 11px; }
+.fragment-valeur { white-space: nowrap; }
+.mention-facture { background: var(--surligneur); color: inherit; border-radius: 3px; padding: 0 2px; }
+.feuille.resserree .acte-titre { font-size: 0.98em; }
+
+/* Colonne : fiches, extraits, analyse de l'IA, réponses */
+.fiche { padding: 10px 14px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 6px; font-size: 15px; line-height: 1.45; }
+.fiche-titre { margin-bottom: 4px; font-size: 12.5px; font-weight: 650; color: var(--douce); }
+.bloc-ia { padding: 12px 14px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 6px; }
+.question-texte { font-family: var(--f-acte); font-style: italic; font-size: calc(var(--t-acte) + 1px); line-height: 1.5; }
+.analyse { margin-bottom: 8px; font-size: 14.5px; line-height: 1.45; }
+.reponse-camille { padding: 10px 14px; }
+.reponse-qui { font-size: 13.5px; }
+.reponse-texte { font-size: var(--t-acte); }
+p.constat { padding: 0; font-size: 15px; font-weight: 600; line-height: 1.45; }
+
+/* Étape 5 : la facture, agrandie, et les valeurs extraites en regard */
+.facture-ligne { display: flex; gap: 14px; align-items: flex-start; }
+.facture { flex: 1 1 58%; min-width: 0; padding: 12px 14px; background: var(--feuille); border: 1px solid #c9cfda; box-shadow: 0 1px 0 rgba(16, 27, 59, 0.06); font-size: 14px; }
+.facture header { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--filet); }
+.facture-fictif { display: inline-block; margin-bottom: 4px; padding: 1px 7px; border: 1.5px solid var(--divergence); border-radius: 3px; font-size: 11px; font-weight: 700; color: var(--divergence); }
+.facture-titre { font-weight: 650; }
+.facture-vendeur { font-size: 12.5px; color: var(--douce); }
+.facture dl div, .extraites dl div { display: grid; grid-template-columns: 7.6em 1fr; gap: 6px; padding: 2px 0; }
+.facture dt, .extraites dt { color: var(--douce); font-size: 12.5px; }
+.extraites { flex: 1 1 42%; padding: 10px 12px; background: var(--accent-pale); border-radius: 6px; font-size: 14px; }
+.extraites dl div { grid-template-columns: 1fr; gap: 0; padding: 3px 0; }
+
+/* Étape 7 : sources groupées */
+.plainte-discrete { font-size: 13px; color: var(--douce); }
+.groupe-sources { display: flex; flex-direction: column; gap: 6px; }
+.groupe-titre { font-size: 12px; font-weight: 700; color: var(--douce); text-transform: none; letter-spacing: 0.02em; border-bottom: 1px solid var(--filet); padding-bottom: 2px; }
+.etape-6 .source blockquote { font-size: calc(var(--t-acte) - 1px); line-height: 1.45; }
+
+/* Étape 8 : le dossier et ses pièces */
+.dossier { padding: 14px 16px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 6px; }
+.dossier-titre { margin-bottom: 8px; font-weight: 650; }
+.dossier .groupe-titre { margin-top: 8px; }
+.pieces { list-style: none; margin: 4px 0 0; padding: 0; }
+.pieces li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid #eef1f5; font-size: 14.5px; }
+.piece-etat { color: var(--douce); font-size: 13px; text-align: right; }
+.pieces li[data-piece='facture'] { animation: fondu-leger 400ms ease-out both; }
+.message-pieces { margin-top: 10px; padding: 8px 10px; background: #fff8d6; border-radius: 4px; font-size: 14px; line-height: 1.45; }
+.message-pieces.fait { background: var(--accent-pale); font-weight: 600; }
+
+/* Étape 9 : la synthèse */
+.synthese { padding: 12px 14px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 6px; }
+.synthese .note-discrete { margin-bottom: 6px; }
+.alerte { margin: 6px 0; padding: 6px 9px; background: #fff8d6; border-radius: 4px; font-size: 13.5px; line-height: 1.4; }
+.synthese-rubriques div { display: grid; grid-template-columns: 7.6em 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid #eef1f5; font-size: 14px; line-height: 1.4; }
+.synthese-rubriques dt { font-weight: 650; }
+.source-lien { display: inline-block; margin-left: 6px; font-size: 12.5px; }
+.source-texte { display: block; margin-top: 3px; padding: 4px 8px; background: var(--fond); border-radius: 4px; font-family: var(--f-acte); font-style: italic; font-size: 13px; }
+.synthese-libre p { font-size: 14px; line-height: 1.45; }
+.synthese .champ-passage textarea { font-family: var(--f-theodo); font-size: 14px; }
+
+/* Étape 10 : du service enquêteur au parquet */
+.circuit { position: absolute; inset: 0 0 auto 0; display: grid; grid-template-columns: 1fr 0.8fr 1fr; gap: 14px; align-items: stretch; }
+.zone { padding: 14px; background: var(--feuille); border: 1px solid var(--filet); border-radius: 8px; min-height: 230px; }
+.zone-titre { font-weight: 650; }
+.zone-detail { margin-bottom: 8px; font-size: 13.5px; color: var(--douce); }
+.zone-1 { display: flex; flex-direction: column; background: transparent; border-style: dashed; }
+.flux { position: relative; flex: 1; min-height: 40px; display: flex; align-items: center; }
+.flux span { display: block; width: 100%; height: 2px; background: var(--filet); position: relative; overflow: hidden; }
+.flux span::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 900ms var(--courbe); }
+.flux.passe span::after { transform: scaleX(1); }
+.zone.recue { border-color: var(--accent); }
+.pieces-compactes li { display: block; font-size: 13.5px; }
+.extrait-pv { display: block; margin-top: 2px; font-family: var(--f-acte); font-style: italic; font-size: 12.5px; color: var(--douce); }
+.zone-attente { font-size: 13.5px; font-style: italic; color: var(--voix); }
+.reception .statut { color: var(--encre); font-size: 13px; }
+
+@media (max-width: 900px) {
+  .facture-ligne { flex-direction: column; }
+  .circuit { position: static; grid-template-columns: 1fr; }
+  .zone { min-height: 0; }
+}
+.entete.compacte { gap: 2px; margin-bottom: 0.6em; font-size: 0.84em; line-height: 1.4; }
+.entete.compacte .provenance { display: inline; margin-left: 6px; }
+.contribution { display: block; }
+.contribution dt { display: inline; margin-right: 0.3em; }
+.contribution dd { display: inline; }
+
+/* Le PV n'a plus de repères en marge : le texte prend toute la largeur de la feuille. */
+.feuille.cadre .feuille-corps { padding-right: 30px; padding-top: clamp(12px, 2.2vh, 22px); }
+.description-velo { border: 0; padding: 0; background: none; font-size: 0.84em; line-height: 1.4; }
+.description-titre { font-weight: 600; }
+.description-velo .provenance { display: inline; margin-left: 6px; }
+.proposition-texte, .passage-insere { font-size: 0.93em; line-height: 1.48; }
+.proposition { padding: 6px 10px 8px; }
+.champ-passage textarea { font-size: 0.93em; line-height: 1.45; }

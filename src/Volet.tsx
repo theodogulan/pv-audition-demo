@@ -1,10 +1,10 @@
-// Un seul volet latéral pour les trois usages : MCR, fonctionnement, bénéfices pour le policier et la victime.
+// Le volet des bénéfices, ouvert depuis le bilan. Il s'ouvre par-dessus la colonne gauche, retient le focus puis le rend.
 // Il s'ouvre par-dessus la colonne gauche, ne masque jamais la feuille, retient le focus puis le rend.
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { BENEFICES, FONCTIONNEMENT, MCR, VOLET } from './donnees';
+import { BENEFICES, VOLET } from './donnees';
 import { Bouton } from './primitives';
 
-export type ContenuVolet = { type: 'mcr' } | { type: 'fonctionnement' } | { type: 'benefices' };
+export type ContenuVolet = { type: 'benefices' };
 
 interface Props {
   contenu: ContenuVolet;
@@ -44,38 +44,8 @@ export function Volet({ contenu, fermer }: Props) {
     };
   }, [fermer]);
 
-  let titre = '';
-  let corps: React.ReactNode = null;
-  if (contenu.type === 'mcr') {
-    titre = MCR.titre;
-    corps = (
-      <>
-        <div className="volet-paragraphes">{MCR.paragraphes.map((p) => <p key={p}>{p}</p>)}</div>
-        <section className="volet-usage" aria-labelledby="titre-usage">
-          <h3 id="titre-usage">{MCR.usageTitre}</h3>
-          <p>{MCR.usage}</p>
-        </section>
-      </>
-    );
-  } else if (contenu.type === 'fonctionnement') {
-    titre = FONCTIONNEMENT.titre;
-    corps = (
-      <>
-        <p className="volet-avertissement">{FONCTIONNEMENT.avertissement}</p>
-        {FONCTIONNEMENT.groupes.map((g) => (
-          <section key={g.titre} className="volet-groupe" aria-labelledby={`g-${g.titre}`}>
-            <h3 id={`g-${g.titre}`}>{g.titre}</h3>
-            <dl className="volet-elements">
-              {g.elements.map((e) => <div key={e.nom}><dt>{e.nom}</dt><dd>{e.texte}</dd></div>)}
-            </dl>
-          </section>
-        ))}
-      </>
-    );
-  } else {
-    titre = BENEFICES.titre;
-    corps = <div className="volet-benefices" data-testid="benefices">{BENEFICES.paragraphes.map((p) => <p key={p}>{p}</p>)}</div>;
-  }
+  const titre = BENEFICES.titre;
+  const corps = <div className="volet-benefices" data-testid="benefices">{BENEFICES.paragraphes.map((p) => <p key={p}>{p}</p>)}</div>;
 
   return (
     <aside className="volet" ref={ref} role="dialog" aria-labelledby="volet-titre" data-testid="volet">

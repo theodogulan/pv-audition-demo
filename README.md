@@ -43,7 +43,7 @@ src/donnees.ts   textes, dossier fictif (plainte, notes, facture FAC-DEMO-042, d
 src/secret.ts    réponses de Camille et textes qui les révèlent, masqués jusqu’à la question correspondante
 src/session.ts   état de la session, prérequis de chaque étape, insertion du passage, synthèse, réception simulée
 src/Scene.tsx    feuille (plainte puis PV), pièces et extraits, facture, dossier, synthèse, circuit vers le parquet
-src/Volet.tsx    volets MIrAI Compte Rendu, fonctionnement, bénéfices
+src/Volet.tsx    volet des bénéfices, ouvert depuis le bilan
 src/App.tsx      navigation, colonne gauche, action principale de chaque étape
 e2e/audition.mjs recette dans Chrome
 ```

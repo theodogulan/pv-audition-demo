@@ -164,12 +164,12 @@ try {
   await page.goto(`${RACINE}#ecran-0`); await pause(300);
   verifie('Anciennes adresses : #ecran-5 ramène à la première action manquante, #ecran-0 ouvre la plainte', h1 === '#plainte' && (await hash(page)) === '#plainte');
 
-  // ===== Volets =====
-  for (const lien of ['Le lien avec MIrAI Compte Rendu', 'Comprendre le fonctionnement']) {
-    await page.getByRole('button', { name: lien }).click(); await pause(300);
-    await etat(page, `volet-${lien.split(' ').at(-1).toLowerCase()}`);
-    await page.keyboard.press('Escape'); await pause(200);
-  }
+  // ===== Volet des bénéfices, au bilan =====
+  await page.goto(`${RACINE}?etat=final#bilan`); await pause(400);
+  verifie('Haut de page sans liens', !(await page.getByRole('button', { name: /MIrAI Compte Rendu|Comprendre le fonctionnement/ }).count()));
+  await page.getByRole('button', { name: 'Quels bénéfices pour le policier et la victime ?' }).click(); await pause(300);
+  await etat(page, 'volet-benefices');
+  await page.keyboard.press('Escape'); await pause(200);
   await ctx.close();
 
   // ===== Mode capture : chaque étape, et la hauteur 657 =====

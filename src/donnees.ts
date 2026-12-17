@@ -54,7 +54,7 @@ export const FACTURE = {
 
 // ---- Cadre commun ----
 export const NAV = { nom: 'Parcourir la démonstration', retour: 'Retour', retourAccessible: 'Revenir à l’étape précédente' };
-export const LIENS = { mcr: 'Le lien avec MIrAI Compte Rendu', fonctionnement: 'Comprendre le fonctionnement', benefices: 'Quels bénéfices pour le policier et la victime ?' };
+export const LIENS = { benefices: 'Quels bénéfices pour le policier et la victime ?' };
 export const LIBELLES = {
   repriseDossier: 'Repris du dossier',
   reprisePlainte: 'Repris de la plainte',
@@ -252,42 +252,6 @@ export const E11 = {
 
 // ---- Volets ----
 export const VOLET = { fermer: 'Fermer' };
-export const MCR = {
-  titre: 'Le lien avec MIrAI Compte Rendu',
-  paragraphes: [
-    'Theodo a développé MIrAI Compte Rendu au sein du ministère de l’Intérieur. Le service transcrit une réunion et prépare un compte rendu que l’agent relit et corrige.',
-    'La visite reprend ce principe à deux moments : l’IA propose un passage du PV, puis une synthèse pour le parquet. Dans les deux cas, l’enquêteur relit, retrouve les sources et choisit le texte.',
-  ],
-  usageTitre: 'Usage de MIrAI Compte Rendu',
-  usage: 'Après son intégration à la visioconférence, l’usage mensuel est passé de 4 % à 40 % des 50 000 agents visés.',
-};
-export const FONCTIONNEMENT = {
-  titre: 'Comprendre le fonctionnement',
-  avertissement: 'Cette simulation utilise des réponses, des documents et des propositions préécrits. Aucun logiciel du ministère n’est connecté.',
-  groupes: [
-    {
-      titre: 'Reprise de données',
-      elements: [
-        { nom: 'Plainte et dossier', texte: 'Le nom, la date, le lieu et les références proviendraient de la plainte et du dossier de procédure. Cette reprise relève de l’intégration entre logiciels, sans IA.' },
-        { nom: 'LRPPN, puis XPN', texte: 'L’assistant serait intégré à l’éditeur de procédure actuel, LRPPN, puis à son successeur, XPN. Ici, l’éditeur est représenté de façon simplifiée.' },
-      ],
-    },
-    {
-      titre: 'Analyse simulée',
-      elements: [
-        { nom: 'Notes et transcription', texte: 'Le parcours fonctionne avec les notes d’audition. Une transcription pourrait aussi servir de source si son usage était autorisé.' },
-        { nom: 'Pièces', texte: 'L’IA lit une pièce et en extrait des valeurs que l’enquêteur vérifie. Lire une pièce et la joindre au dossier restent deux actions distinctes.' },
-      ],
-    },
-    {
-      titre: 'Circuit de transmission',
-      elements: [
-        { nom: 'PPN et CPN', texte: 'La procédure pénale numérique organise les échanges entre les services d’enquête et la Justice. La transmission suit le circuit métier : l’IA ne signe rien et ne transmet rien.' },
-        { nom: 'Cassiopée', texte: 'Cassiopée fait partie des outils de gestion des affaires pénales côté Justice. La simulation ne représente aucune alimentation directe de Cassiopée par LRPPN ou par l’IA.' },
-      ],
-    },
-  ],
-};
 export const BENEFICES = {
   titre: 'Pendant et après l’audition',
   paragraphes: [

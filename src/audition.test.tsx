@@ -69,9 +69,6 @@ describe('le parcours', () => {
     const absents = (mots: string[]) => mots.forEach((m) => expect(html()).not.toContain(m));
     await jusqua(user, 3);
     absents(['encore là', 'téléphoner', 'panier', 'antivol', 'accessoires']);
-    await user.click(btn('Comprendre le fonctionnement'));
-    absents(['encore là', 'panier']);
-    await user.click(btn('Fermer'));
     await user.click(btn(E4.action));
     expect(titre()).toBe(E4.titre2);
     expect(sans(screen.getByTestId('chronologie').textContent)).toBe('À 18 h 30, le vélo était encore là. À 19 h, Camille a constaté sa disparition. L’heure exacte du vol reste inconnue.');
@@ -171,14 +168,10 @@ describe('le parcours', () => {
     expect(screen.getByText(E11.exemple)).toBeTruthy();
   });
 
-  it('volets : fonctionnement sans connexion réelle, Cassiopée sans alimentation directe, bénéfices au bilan', async () => {
+  it('haut de page sans liens ; seul le volet des bénéfices reste, au bilan', async () => {
     const user = monter('/?etat=final#bilan');
-    await user.click(btn('Comprendre le fonctionnement'));
-    const v = screen.getByTestId('volet').textContent ?? '';
-    expect(v).toContain('Aucun logiciel du ministère n’est connecté.');
-    expect(v).toContain('Cassiopée');
-    expect(v).not.toContain('Portalis');
-    await user.click(btn('Fermer'));
+    expect(screen.queryByRole('button', { name: 'Le lien avec MIrAI Compte Rendu' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Comprendre le fonctionnement' })).toBeNull();
     await user.click(btn(donnees.LIENS.benefices));
     expect(screen.getByTestId('benefices').textContent).toContain('Camille');
   });

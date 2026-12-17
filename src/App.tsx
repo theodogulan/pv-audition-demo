@@ -248,12 +248,7 @@ export default function App() {
 
   return (
     <div className={`page etape-${etape}${final ? ' sans-mouvement' : ''}${reduit ? ' mouvement-reduit' : ''}`}>
-      <header className="bandeau">
-        <nav className="liens-bandeau" aria-label="Explications">
-          <button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'mcr' }, e)}>{LIENS.mcr}</button>
-          <button type="button" className="lien" data-ouvre-volet onClick={(e) => ouvrirVolet({ type: 'fonctionnement' }, e)}>{LIENS.fonctionnement}</button>
-        </nav>
-      </header>
+      <div className="haut" aria-hidden="true" />
       <main className="principal">
         <div className="visite">
           <div className="colonne-gauche">

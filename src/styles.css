@@ -33,7 +33,7 @@ h1:focus { outline: none; }
 button { font: inherit; color: inherit; }
 
 /* ---------- Cadre ---------- */
-.page { height: 100%; display: grid; grid-template-rows: 44px minmax(0, 1fr) 64px; }
+.page { height: 100%; display: grid; grid-template-rows: 24px minmax(0, 1fr) 64px; }
 .bandeau, .pied { padding: 0 max(40px, calc((100% - 1240px) / 2)); display: flex; justify-content: space-between; align-items: center; }
 .bandeau { font-size: 13.5px; color: var(--douce); }
 .bandeau-theodo { color: var(--encre); font-weight: 600; }
